@@ -60,6 +60,12 @@ Click the chart icon in the header to open the history panel. It shows:
 
 Click the **Encourage me** button in the header to get a gentle, low-pressure message as a 5-second toast. There are 100 messages, picked at random, written with a neurodivergent audience in mind — validating effort, normalising off days, no toxic positivity.
 
+## Tough Love
+
+Click the **Tough Love** button in the header (between Encourage Me and History) to get a firm-but-kind anti-procrastination push as a bottom-centre toast. There are 100 messages that cut through avoidance without being cruel — things like "The hardest part is starting. You've stalled long enough" or "Waiting for motivation? It shows up after you start, not before."
+
+The toast can be clicked to dismiss early. The two toast types are **mutually exclusive**: opening one dismisses the other.
+
 ## Settings / About
 
 Click the cog icon to open the settings panel, then **About** to see a feature summary.
@@ -72,5 +78,5 @@ Everything saves to `localStorage` automatically. There's no account, no server,
 
 - All interactive elements are keyboard-accessible
 - Energy buttons and chart have ARIA labels
-- Celebration and encouragement messages include a hidden `aria-live` region for screen readers
+- Celebration, encouragement, and tough love messages include a hidden `aria-live` region for screen readers
 - Supports light and dark mode automatically via `prefers-color-scheme`

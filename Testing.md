@@ -39,6 +39,7 @@ These two styles are **incompatible and must never be mixed in the same file**:
 | `persistence/` | localStorage round-trip, data migration |
 | `celebration/` | Messages, timer behaviour, popup component |
 | `encouragement/` | Messages, timer behaviour, toast component |
+| `tough-love/` | Messages, timer behaviour, toast component, mutual dismissal with encouragement |
 | `settings/` | Panel structure, About modal, close behaviour |
 
 ### Setup
@@ -64,7 +65,8 @@ Each test file clears `localStorage` and reloads the page in `beforeEach` so tes
 | `persistence.spec.js` | Tasks, edits, moves, energy surviving reload |
 | `history.spec.js` | Panel opens, chart renders, best-week message |
 | `settings.spec.js` | Cog icon, About modal, close buttons |
-| `encouragement.spec.js` | Button, toast appearance, dismiss |
+| `encouragement.spec.js` | Button, toast appearance, dismiss, mutual dismissal with tough love |
+| `tough-love.spec.js` | Button, toast appearance, dismiss, mutual dismissal with encouragement |
 
 ### Helpers
 

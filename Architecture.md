@@ -18,11 +18,13 @@ src/
 │   ├── HistoryPanel.vue
 │   ├── SettingsPanel.vue
 │   ├── CelebrationPopup.vue
-│   └── EncouragementToast.vue
+│   ├── EncouragementToast.vue
+│   └── ToughLoveToast.vue
 ├── composables/
 │   ├── useTasks.js          # Core state — tasks and energy
 │   ├── useCelebration.js    # Celebration popup state
-│   └── useEncouragement.js  # Encouragement toast state
+│   ├── useEncouragement.js  # Encouragement toast state
+│   └── useToughLove.js      # Tough Love toast state
 └── constants/
     └── energy.js            # Energy level and column definitions
 ```
@@ -41,7 +43,7 @@ export function useTasks() {
 }
 ```
 
-`useCelebration` and `useEncouragement` follow the same pattern for their popup/toast state.
+`useCelebration`, `useEncouragement`, and `useToughLove` follow the same pattern for their popup/toast state.
 
 ## Component responsibilities
 
@@ -49,7 +51,7 @@ export function useTasks() {
 
 | Component | Responsibility |
 |-----------|---------------|
-| `App.vue` | Mounts panels (history, settings, celebration, encouragement), renders header and `TaskBoard` |
+| `App.vue` | Mounts panels (history, settings, celebration, encouragement, tough love), renders header and `TaskBoard` |
 | `TaskBoard.vue` | Renders three `TaskColumn` components in a grid |
 | `TaskColumn.vue` | Column header, task list, add-task form, drag-and-drop zone |
 | `TaskCard.vue` | Display mode + edit mode toggle for a single task; drag source |
@@ -58,6 +60,7 @@ export function useTasks() {
 | `SettingsPanel.vue` | Slide-in panel with About modal |
 | `CelebrationPopup.vue` | Full-screen overlay popup, 3.5s auto-dismiss |
 | `EncouragementToast.vue` | Bottom toast, 5s auto-dismiss, `aria-live` region |
+| `ToughLoveToast.vue` | Bottom toast, click-to-dismiss, `aria-live` region; mutually exclusive with `EncouragementToast` |
 
 ## Data flow
 
