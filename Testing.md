@@ -7,70 +7,77 @@ npm test              # unit tests (Vitest, watch mode)
 npm run test:e2e      # E2E tests (Playwright)
 ```
 
-Playwright spins up the dev server automatically via `playwright.config.js` — you don't need to start it separately.
+Playwright spins up the dev server automatically — you don't need to start it separately.
+
+## Coverage approach
+
+The test suite has two levels with distinct responsibilities:
+
+**Unit tests** verify isolated logic and component rendering. They're fast (seconds) and precise — each test covers one behaviour. Composable tests call functions directly and assert on reactive state. Component tests mock the composable entirely and assert on what the template renders or emits. Neither touches a real browser.
+
+**E2E tests** verify complete user workflows in a real browser. They're the only layer that can test drag-and-drop, real auto-dismiss timers, `localStorage` surviving a page reload, and the interaction between multiple components at once.
+
+The split means: if a task's energy comparison logic breaks, a unit test catches it in milliseconds. If a button renders but isn't wired up to do anything, only an E2E test catches it.
 
 ## Unit tests
 
-**Tool:** Vitest + Vue Test Utils  
 **Location:** `tests/unit/`  
-**Environment:** jsdom
+**Tool:** Vitest + Vue Test Utils (jsdom)
 
-Tests are organised by feature, and each feature folder contains exactly two files:
+Each feature folder contains exactly two files — this split is intentional and the two styles must not be mixed:
 
-| File | What it tests |
-|------|--------------|
-| `composable.test.js` | The composable in isolation — calls functions directly, checks reactive state |
-| `components.test.js` | The component in isolation — mocks the composable, tests rendering and events |
+| File | Approach | What it tests |
+|------|----------|--------------|
+| `composable.test.js` | Calls `vi.resetModules()` between tests for a fresh singleton | Business logic: state mutations, filtering, validation, timers |
+| `components.test.js` | Calls `vi.mock(...)` to replace the composable | Rendering: correct output given props/state, user events |
 
-These two styles are **incompatible and must never be mixed in the same file**:
+### What's covered
 
-- `composable.test.js` calls `vi.resetModules()` between tests to get a fresh module singleton each time
-- `components.test.js` calls `vi.mock(...)` to replace the composable entirely
+| Folder | Behaviours tested |
+|--------|------------------|
+| `task-management/` | Add with all fields, delete, complete, field trimming and defaults |
+| `task-movement/` | Directional moves (+1/−1), move to named column, boundary enforcement |
+| `task-editing/` | Edit form pre-fills existing values, save updates task, cancel discards |
+| `subtasks/` | Add, delete, toggle; whitespace handling; missing ID safety |
+| `energy/` | Over-capacity comparisons across all level pairs; selector toggle on/off |
+| `persistence/` | localStorage round-trip; migration adds missing fields to old tasks |
+| `celebration/` | 50 unique messages; 3.5s auto-dismiss; timer resets on re-trigger |
+| `encouragement/` | 100 unique messages; 5s auto-dismiss; manual dismiss |
+| `tough-love/` | 100 unique messages; click-to-dismiss; mutual dismissal with encouragement |
+| `settings/` | About modal opens and closes via button and backdrop |
 
-### Feature coverage
+### What unit tests don't cover
 
-| Folder | What's tested |
-|--------|--------------|
-| `task-management/` | Add, delete, complete tasks |
-| `task-movement/` | Arrow buttons, move to specific column |
-| `task-editing/` | Edit form pre-filling, saving, cancelling |
-| `subtasks/` | Add, remove, toggle subtasks |
-| `energy/` | Energy selector, over-capacity logic |
-| `persistence/` | localStorage round-trip, data migration |
-| `celebration/` | Messages, timer behaviour, popup component |
-| `encouragement/` | Messages, timer behaviour, toast component |
-| `tough-love/` | Messages, timer behaviour, toast component, mutual dismissal with encouragement |
-| `settings/` | Panel structure, About modal, close behaviour |
-
-### Setup
-
-`tests/unit/setup.js` clears `localStorage` before each test so composable tests start with a clean slate.
+- Drag-and-drop (requires real browser events)
+- `localStorage` surviving a page reload
+- Real timer durations (fake timers are used)
+- Multi-step workflows across components
 
 ## E2E tests
 
-**Tool:** Playwright (Chromium)  
-**Location:** `tests/e2e/`
+**Location:** `tests/e2e/`  
+**Tool:** Playwright (Chromium)
 
-Each test file clears `localStorage` and reloads the page in `beforeEach` so tests are fully independent.
+Each spec file clears `localStorage` and reloads the page in `beforeEach` so tests are fully independent.
 
-### Spec files
+### What's covered
 
-| File | Coverage |
-|------|---------|
-| `layout.spec.js` | Page structure, column headers, default state |
-| `task-management.spec.js` | Add, delete, complete, celebration popup |
-| `task-editing.spec.js` | Edit title, energy, dates, subtasks |
-| `task-movement.spec.js` | Arrow buttons, drag and drop |
-| `energy.spec.js` | Over-capacity filtering, reactive updates |
-| `persistence.spec.js` | Tasks, edits, moves, energy surviving reload |
-| `history.spec.js` | Panel opens, chart renders, best-week message |
-| `settings.spec.js` | Cog icon, About modal, close buttons |
-| `encouragement.spec.js` | Button, toast appearance, dismiss, mutual dismissal with tough love |
-| `tough-love.spec.js` | Button, toast appearance, dismiss, mutual dismissal with encouragement |
+| File | Behaviours tested |
+|------|------------------|
+| `layout.spec.js` | Column headers, energy buttons, default state |
+| `task-management.spec.js` | Add to each column, delete, complete, celebration popup lifecycle |
+| `task-editing.spec.js` | Edit title/energy/dates/subtasks; save and cancel |
+| `task-movement.spec.js` | Arrow buttons; drag-and-drop between all column pairs; boundary disabling |
+| `energy.spec.js` | Over-capacity class applied and removed reactively |
+| `persistence.spec.js` | Tasks, edits, moves, and energy level all survive page reload |
+| `history.spec.js` | Panel opens, bar chart renders, best-week callout |
+| `settings.spec.js` | Panel and About modal open/close via button and overlay |
+| `encouragement.spec.js` | Toast appears, auto-dismisses after 5s, click-to-dismiss, mutual dismissal with tough love |
+| `tough-love.spec.js` | Toast appears, click-to-dismiss, mutual dismissal with encouragement |
 
 ### Helpers
 
-`tests/e2e/helpers.js` exports shared Playwright utilities:
+`tests/e2e/helpers.js` exports shared utilities used across specs:
 
 ```js
 addTask(page, column, title, options)  // fills and submits the add-task form
