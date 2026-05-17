@@ -1,0 +1,81 @@
+# Architecture
+
+## Overview
+
+Untangle is a Vue 3 single-page application. There is no backend — all state is stored in `localStorage` and managed by composables.
+
+```
+src/
+├── main.js                  # Vue app entry point
+├── App.vue                  # Root component
+├── style.css                # Global styles and CSS custom properties
+├── components/
+│   ├── AppLogo.vue
+│   ├── EnergySelector.vue
+│   ├── TaskBoard.vue
+│   ├── TaskColumn.vue
+│   ├── TaskCard.vue
+│   ├── HistoryPanel.vue
+│   ├── SettingsPanel.vue
+│   ├── CelebrationPopup.vue
+│   └── EncouragementToast.vue
+├── composables/
+│   ├── useTasks.js          # Core state — tasks and energy
+│   ├── useCelebration.js    # Celebration popup state
+│   └── useEncouragement.js  # Encouragement toast state
+└── constants/
+    └── energy.js            # Energy level and column definitions
+```
+
+## State management: singleton composables
+
+The key architectural decision is that composable state lives at **module level** — outside the function body. This means every component that calls `useTasks()` shares the same reactive refs. No Pinia, no Vuex, no prop drilling.
+
+```js
+// useTasks.js — simplified
+const tasks = ref([])         // module-level: shared across all callers
+const currentEnergy = ref(null)
+
+export function useTasks() {
+  return { tasks, currentEnergy, addTask, deleteTask, ... }
+}
+```
+
+`useCelebration` and `useEncouragement` follow the same pattern for their popup/toast state.
+
+## Component responsibilities
+
+**Components are thin.** They call composable functions and render results. Business logic stays in composables.
+
+| Component | Responsibility |
+|-----------|---------------|
+| `App.vue` | Mounts panels (history, settings, celebration, encouragement), renders header and `TaskBoard` |
+| `TaskBoard.vue` | Renders three `TaskColumn` components in a grid |
+| `TaskColumn.vue` | Column header, task list, add-task form, drag-and-drop zone |
+| `TaskCard.vue` | Display mode + edit mode toggle for a single task; drag source |
+| `EnergySelector.vue` | Header button group for current energy level |
+| `HistoryPanel.vue` | Modal with bar chart of weekly completions |
+| `SettingsPanel.vue` | Slide-in panel with About modal |
+| `CelebrationPopup.vue` | Full-screen overlay popup, 3.5s auto-dismiss |
+| `EncouragementToast.vue` | Bottom toast, 5s auto-dismiss, `aria-live` region |
+
+## Data flow
+
+```
+localStorage
+     ↕ (on load / on change)
+useTasks.js  ←──────────────────────────────────────────────┐
+     ↓                                                       │
+TaskBoard → TaskColumn → TaskCard (display)                  │
+                      → TaskCard (edit) ─── updateTask() ───┘
+```
+
+`useTasks` watches `tasks` with `{ deep: true }` and writes to `localStorage` on every change. On initialisation it reads from `localStorage` and runs each task through `migrateTask()` to add any fields that were introduced after the task was first saved.
+
+## Drag and drop
+
+Native HTML drag-and-drop API. `TaskCard` sets the dragged task's ID on `dataTransfer`. `TaskColumn` handles `dragover`/`drop` and calls `moveTaskToColumn()`. An `enterCount` counter on the drop zone avoids false `dragleave` events when the cursor moves over a child element.
+
+## Styling
+
+`style.css` defines CSS custom properties for the full colour palette, updated automatically by `prefers-color-scheme`. Energy levels each have four tokens (border accent, badge background, badge text, active state). Shared button utilities (`.btn-primary`, `.btn-secondary`, `.btn-subtle`) are used across components. No CSS framework or preprocessor.
