@@ -41,7 +41,7 @@ Each feature folder contains exactly two files — this split is intentional and
 | `subtasks/` | Add, delete, toggle; whitespace handling; missing ID safety |
 | `energy/` | Over-capacity comparisons across all level pairs; selector toggle on/off |
 | `persistence/` | localStorage round-trip; migration adds missing fields to old tasks |
-| `celebration/` | 50 unique messages; 3.5s auto-dismiss; timer resets on re-trigger |
+| `celebration/` | 50 unique regular messages; milestone messages (one per milestone day); 3.5s auto-dismiss for regular, 5s for milestones; timer resets on re-trigger; milestone vs regular branching in `TaskCard` |
 | `encouragement/` | 100 unique messages; 5s auto-dismiss; manual dismiss |
 | `tough-love/` | 100 unique messages; click-to-dismiss; mutual dismissal with encouragement |
 | `settings/` | About modal opens and closes via button and backdrop |
@@ -70,7 +70,7 @@ The overlap is deliberate, not redundant:
 - **Wiring gaps.** A unit test can confirm that `completeTask()` emits a celebration event. Only an E2E test confirms that clicking the checkbox on a `TaskCard` calls `completeTask()` at all, and that the celebration popup then appears on screen.
 - **Real browser constraints.** Drag-and-drop, touch events, and keyboard focus behaviour cannot be meaningfully faked in jsdom. E2E tests are the only reliable check for `task-movement.spec.js` and `keyboard.spec.js`.
 - **Persistence across a page reload.** Unit tests exercise the localStorage read/write functions directly. E2E tests confirm that data written in one page session is correctly read back and rendered after a full browser reload — a different failure mode.
-- **Real timers.** Unit tests use fake timers and advance them programmatically. The 5-second auto-dismiss in `encouragement.spec.js` and the 3.5-second celebration dismiss in `task-management.spec.js` run against the actual clock, catching any timer that was accidentally reset, debounced, or never started.
+- **Real timers.** Unit tests use fake timers and advance them programmatically. The 5-second auto-dismiss in `encouragement.spec.js`, the 3.5-second regular celebration dismiss, and the 5-second milestone celebration dismiss in `task-management.spec.js` run against the actual clock, catching any timer that was accidentally reset, debounced, or never started.
 - **Multi-component interactions.** The mutual-dismissal behaviour between the Encouragement and Tough Love toasts spans two composables and two components. Unit tests cover each side independently; E2E tests are the only layer that catches interference between them in a live page.
 
 The rule of thumb applied here: if the failure mode is "the logic is wrong", a unit test catches it. If the failure mode is "the logic is right but the user can't trigger it", an E2E test catches it.
@@ -80,7 +80,7 @@ The rule of thumb applied here: if the failure mode is "the logic is wrong", a u
 | File | Behaviours tested |
 |------|------------------|
 | `layout.spec.js` | Column headers, energy buttons, default state |
-| `task-management.spec.js` | Add to each column, delete, complete, celebration popup lifecycle |
+| `task-management.spec.js` | Add to each column, delete, complete, celebration popup lifecycle, milestone message on streak milestone, regular message for subsequent completions on milestone day |
 | `task-editing.spec.js` | Edit title/energy/dates/subtasks; save and cancel |
 | `task-movement.spec.js` | Arrow buttons; drag-and-drop between all column pairs; boundary disabling |
 | `energy.spec.js` | Over-capacity class applied and removed reactively |

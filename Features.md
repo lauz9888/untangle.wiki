@@ -47,7 +47,9 @@ Add subtasks when a task has multiple steps. Each subtask has a checkbox. The ta
 
 ## Completing tasks
 
-Click the checkmark (✓) on a task card to mark it done. A celebration message pops up for 3.5 seconds. Completed tasks move to the history store and are used for the weekly chart.
+Click the checkmark (✓) on a task card to mark it done. A celebration message pops up briefly. Completed tasks move to the history store and are used for the weekly chart.
+
+When the completion updates the streak to a milestone day (1, 3, 7, 30, 90, 180, or 365), a special milestone message is shown instead of the usual random celebration — it stays visible for 5 seconds to let the achievement land. Subsequent completions on the same day show regular celebration messages.
 
 ## History panel
 
@@ -69,6 +71,8 @@ The toast can be clicked to dismiss early. The two toast types are **mutually ex
 ## Streak tracker
 
 A flame icon and day count in the header shows how many consecutive days you've completed at least one task. The counter increments on the first completion of each new day and resets to 0 if a full active day passes with nothing completed. The icon glows when the streak is active.
+
+Reaching a streak milestone (1, 3, 7, 30, 90, 180, or 365 days) triggers a special celebration message that acknowledges the achievement specifically.
 
 ## Settings
 

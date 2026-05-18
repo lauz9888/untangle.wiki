@@ -61,7 +61,7 @@ export function useTasks() {
 | `EnergySelector.vue` | Header button group for current energy level |
 | `HistoryPanel.vue` | Modal with bar chart of weekly completions |
 | `SettingsPanel.vue` | Slide-in panel with About modal and streak settings section |
-| `CelebrationPopup.vue` | Full-screen overlay popup, 3.5s auto-dismiss |
+| `CelebrationPopup.vue` | Full-screen overlay popup; 3.5s auto-dismiss for regular messages, 5s for milestone messages |
 | `EncouragementToast.vue` | Bottom toast, 5s auto-dismiss, `aria-live` region |
 | `ToughLoveToast.vue` | Bottom toast, click-to-dismiss, `aria-live` region; mutually exclusive with `EncouragementToast` |
 
