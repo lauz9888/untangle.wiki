@@ -1,6 +1,6 @@
 # Developer Workflow
 
-This page describes how to make changes to Untangle — which steps are manual, which are automated, and when to run each skill.
+This page describes how to make changes to Untangle — which steps are manual, which are automated, and how the guardrails that protect code quality are enforced.
 
 ## Process overview
 
@@ -65,7 +65,8 @@ flowchart TD
     QA marker present
     and current?"}:::auto
     PRE_PUSH -- No --> BLOCK1
-    BLOCK1["❌ Push blocked"]:::blocked --> QA_CHOICE
+    BLOCK1["❌ Push blocked
+    GUARDRAIL: QA Approval Gate"]:::blocked --> QA_CHOICE
     PRE_PUSH -- Yes --> PUSHED[Push succeeds]:::done
 
     PUSHED --> PR_CREATE
@@ -75,7 +76,8 @@ flowchart TD
     QA marker present
     and current?"}:::auto
     CC_HOOK -- No --> BLOCK2
-    BLOCK2["❌ PR blocked"]:::blocked --> QA_CHOICE
+    BLOCK2["❌ PR blocked
+    GUARDRAIL: QA Approval Gate"]:::blocked --> QA_CHOICE
     CC_HOOK -- Yes --> PR_OPEN[PR opened on GitHub]:::done
 
     PR_OPEN --> CI
@@ -101,6 +103,148 @@ flowchart TD
 - 🟡 Yellow — Claude Code skill (`/command`)
 - 🟢 Green — runs automatically (hook or CI)
 - 🔴 Red — blocked; follow the instruction to unblock
+
+---
+
+## Guardrails
+
+Guardrails are automated enforcement points that prevent code quality and process problems from reaching the shared repository. Each one is active at a specific moment in the workflow and cannot be bypassed without explicitly working around it.
+
+There are five guardrails:
+
+| # | Guardrail | Enforced by | Trigger |
+|---|-----------|-------------|---------|
+| 1 | [QA Approval Gate](#1-qa-approval-gate) | `pre-push` git hook | `git push` |
+| 2 | [PR Creation Gate](#2-pr-creation-gate) | `PreToolUse` Claude Code hook | `gh pr create` |
+| 3 | [Session Commit Gate](#3-session-commit-gate) | `Stop` Claude Code hook | End of Claude Code session |
+| 4 | [Issue Auto-Close](#4-issue-auto-close) | `post-commit` git hook | `git commit` |
+| 5 | [CI Pipeline Gate](#5-ci-pipeline-gate) | GitHub Actions | PR open / push to PR branch |
+
+---
+
+### 1. QA Approval Gate
+
+**What it prevents:** pushing a branch that has not passed QA review, or that has had commits added since the last review.
+
+**How it works:**
+
+Running `/qa-review` (or `sh scripts/mark-qa-approved.sh` manually) writes an approval marker file:
+
+```
+.git/claude-qa/<branch-name>.approved
+```
+
+The file contains exactly one thing: the full SHA of `HEAD` at the time of approval. Slashes and backslashes in branch names are replaced with underscores to form a safe filename.
+
+**Enforcement — `scripts/check-qa-approved.sh`:**
+
+On every `git push`, the `pre-push` hook calls this script. It:
+
+1. Resolves the current branch name. Skips immediately on `main` or `master` (no approval needed there) and inside git worktrees.
+2. Constructs the expected marker path from the branch name.
+3. **Fails with `QA REVIEW REQUIRED`** if the marker file does not exist.
+4. **Fails with `QA APPROVAL STALE`** if the marker exists but the SHA inside it does not equal `git rev-parse HEAD` — meaning at least one commit was added after the last review.
+
+The approval is **commit-exact**: adding a single commit invalidates it and requires re-running `/qa-review`.
+
+**To satisfy this guardrail:**
+- Claude Code: `/qa-review`
+- Manual: `sh scripts/mark-qa-approved.sh` (add `--e2e` to also run the E2E suite)
+
+---
+
+### 2. PR Creation Gate
+
+**What it prevents:** opening a pull request on a branch that has not been QA-approved, even if `git push` was somehow bypassed or the branch was pushed from outside Claude Code.
+
+**How it works:**
+
+This is a second, independent enforcement point for the same QA approval marker described in guardrail 1. It is enforced by the Claude Code `PreToolUse` hook, which intercepts tool calls before they execute.
+
+**Enforcement — `PreToolUse` hook in `~/.claude/settings.json`:**
+
+Before any `Bash` tool call that invokes `gh pr create`, the hook runs `scripts/check-qa-approved.sh`. If the check fails, the tool call is blocked and Claude Code displays the same `QA REVIEW REQUIRED` or `QA APPROVAL STALE` message.
+
+This hook catches two scenarios the `pre-push` hook cannot:
+
+- PRs created via Claude Code directly after a push from a different machine or CI
+- PRs where the branch was force-pushed after approval (the SHA would no longer match)
+
+**To satisfy this guardrail:** same as guardrail 1 — run `/qa-review` or `sh scripts/mark-qa-approved.sh`.
+
+---
+
+### 3. Session Commit Gate
+
+**What it prevents:** a Claude Code session ending with work that has not been committed and pushed — i.e. losing changes or leaving the repository in an inconsistent state between sessions.
+
+**How it works:**
+
+The Claude Code `Stop` event fires whenever a session ends (user closes it, timeout, or explicit exit). The `stop-hook-git-check.sh` script is registered as a `Stop` hook in `~/.claude/settings.json`.
+
+**Enforcement — `~/.claude/stop-hook-git-check.sh`:**
+
+The script reads the session's JSON payload and:
+
+1. **Skips** if `stop_hook_active` is `true` (prevents recursive invocation).
+2. **Skips** if not inside a git repository.
+3. **Skips** if the repository has no configured remote (nothing to push to).
+4. **Fails with an error** (`exit 2`) if there are uncommitted staged or unstaged changes (`git diff --quiet && git diff --cached --quiet`).
+5. **Fails with an error** if there are untracked files (`git ls-files --others --exclude-standard`).
+6. **Fails with an error** if there are unpushed commits:
+   - If the branch has a remote counterpart: checks `git rev-list origin/<branch>..HEAD --count`
+   - If the branch does not exist on the remote yet: checks `git rev-list origin/HEAD..HEAD --count`
+
+An `exit 2` from a `Stop` hook causes Claude Code to block the session from ending and surface the error message to the user, prompting them to commit and push before closing.
+
+---
+
+### 4. Issue Auto-Close
+
+**What it prevents:** bug issues being left open on GitHub after the bug has been fixed, which would pollute the issue tracker with stale bugs and make it hard to see what is actually broken.
+
+**How it works:**
+
+This guardrail is not blocking — it fires automatically after every commit and closes linked issues without requiring any manual action beyond writing the commit message correctly.
+
+**Enforcement — `scripts/post-commit` git hook:**
+
+After every `git commit` in the main repository checkout (skipped inside worktrees), the hook:
+
+1. Reads the commit message with `git log -1 --pretty=%B`.
+2. Extracts all issue numbers from patterns matching `Fixes #N`, `Closes #N`, or `Resolves #N` (case-insensitive, any amount of whitespace between keyword and `#N`).
+3. For each issue number found, calls:
+   ```
+   node scripts/bug-tracker.mjs close --number N --cause "..." --fix "<commit subject>"
+   ```
+4. `bug-tracker.mjs` posts a resolution comment on the GitHub issue and closes it. Errors are suppressed (`|| true`) so a network failure does not abort the commit.
+
+**To trigger this guardrail:** include `Fixes #N`, `Closes #N`, or `Resolves #N` in the commit message body. Multiple references in a single commit message are all processed.
+
+---
+
+### 5. CI Pipeline Gate
+
+**What it prevents:** merging code that breaks the unit test suite, E2E test suite, or production build.
+
+**How it works:**
+
+GitHub Actions runs the CI workflow automatically on every pull request and on every push to the PR branch. No manual trigger is needed.
+
+**Enforcement — GitHub Actions CI:**
+
+The pipeline runs three jobs in parallel:
+
+- **Unit tests** — `npm test -- --run` (Vitest)
+- **E2E tests** — `npm run test:e2e` (Playwright)
+- **Build** — `npm run build` (Vite)
+
+If any job fails:
+
+1. GitHub marks the PR as failing and **blocks merging** (branch protection rules require all jobs to pass).
+2. `scripts/bug-tracker.mjs create` is called automatically with source `ci`, opening a GitHub issue labelled `bug`. Deduplication is built in — if an open issue with the same title already exists, no duplicate is created.
+
+**To satisfy this guardrail:** fix the failing test or build error, commit with `Fixes #N` in the message (so the issue auto-closes), and push to the PR branch. CI re-runs automatically on the new push.
 
 ---
 
@@ -130,21 +274,13 @@ Kills the process on port 5173 so a stale server doesn't outlast the merge. The 
 
 **Trigger:** after every `git commit` in the main repo checkout.
 
-Scans the commit message for `Fixes #N`, `Closes #N`, or `Resolves #N` (case-insensitive). For each issue number found, calls `scripts/bug-tracker.mjs close` to post a resolution comment on the GitHub issue and close it. The comment includes the commit subject as the fix summary.
-
-Skipped inside git worktrees — the `/qa-review` skill handles issue closing there directly.
+See [guardrail 4](#4-issue-auto-close) for full details.
 
 ### pre-push
 
 **Trigger:** `git push` on any branch except `main`/`master`.
 
-Calls `scripts/check-qa-approved.sh`, which looks for a QA approval marker at `.git/claude-qa/<branch>.approved`. The push is blocked if no marker exists or if the marker's commit doesn't match `HEAD`.
-
-To satisfy the check:
-- **Claude Code:** run `/qa-review`
-- **Manual:** run `sh scripts/mark-qa-approved.sh`
-
-Skipped inside git worktrees.
+See [guardrail 1](#1-qa-approval-gate) for full details.
 
 ---
 
@@ -168,7 +304,13 @@ Kills the process on port 5173. Mirrors the `post-merge` git hook so servers don
 
 **Trigger:** before any `Bash` tool call that invokes `gh pr create`.
 
-Runs the same QA marker check as `pre-push`: verifies `.git/claude-qa/<branch>.approved` exists and matches `HEAD`. Blocks PR creation if the review is missing or stale. This is a second enforcement point that catches PRs created directly via the CLI without a prior push.
+See [guardrail 2](#2-pr-creation-gate) for full details.
+
+### Stop — session commit gate
+
+**Trigger:** end of every Claude Code session.
+
+See [guardrail 3](#3-session-commit-gate) for full details.
 
 ---
 
