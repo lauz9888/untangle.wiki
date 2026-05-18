@@ -114,3 +114,5 @@ Three parallel jobs run on every push and pull request (`.github/workflows/ci.ym
 All three must pass before a PR can merge.
 
 If either test job fails, the CI workflow automatically creates a GitHub issue labelled `bug` linking back to the failed run. If an open issue with the same title already exists, no duplicate is created. Close the issue by including `Fixes #N` in the commit message that resolves the failure — the `post-commit` hook will add a resolution comment and close it automatically.
+
+Test failures during development (in the `/unit-test-analysis` and `/e2e-test-analysis` pipeline steps, or during `/qa-review`) are tracked the same way — via `/report-bug` with source `unit-test` or `e2e-test` — before the source bug is fixed.

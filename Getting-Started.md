@@ -34,7 +34,7 @@ npm run preview     # serve the production build locally
 
 ## Making changes
 
-The development workflow — when hooks fire, when to run skills, how the QA gate works, and how bugs are tracked — is documented in [Developer Workflow](Developer-Workflow).
+The development workflow is documented in [Developer Workflow](Developer-Workflow). If you're using Claude Code, sending it a change request starts the automated pipeline automatically. If you're working manually, the same page covers the manual path, QA approval, bug tracking, and the guardrails that protect the shared repository.
 
 ## First use
 
