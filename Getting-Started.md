@@ -54,6 +54,14 @@ Skipped inside git worktrees (e.g. Claude Code sessions) because worktrees are s
 
 Kills the process on port 5173 so a stale server doesn't outlast the merge. The `post-checkout` hook restarts it if you immediately switch branches; otherwise run `npm run dev` yourself.
 
+#### post-commit
+
+**Trigger:** after every `git commit` in the main repo checkout.
+
+Scans the commit message for `Fixes #N`, `Closes #N`, or `Resolves #N` (case-insensitive). For each issue number found, it calls `scripts/bug-tracker.mjs close` to post a resolution comment on the GitHub issue and close it. The comment includes the commit subject as the fix summary.
+
+Skipped inside git worktrees (Claude Code sessions) — the QA review skill handles issue closing there directly.
+
 #### pre-push
 
 **Trigger:** `git push` on any branch except `main`/`master`.
@@ -96,6 +104,7 @@ This is a second enforcement point — it catches the case where someone creates
 | `scripts/install-hooks.sh` | Copies hook scripts from `scripts/` to `.git/hooks/` and sets execute bits. Run automatically by `npm prepare`. |
 | `scripts/kill-port.sh` | Kills the process on a given port. Tries `lsof` (macOS/Linux/Git Bash) first, falls back to a PowerShell `Get-NetTCPConnection` call (Windows). Sourced by `post-checkout` and `post-merge`. |
 | `scripts/check-qa-approved.sh` | Reads the QA approval marker and exits 1 with an error message if missing or stale. Called by `pre-push`. |
+| `scripts/bug-tracker.mjs` | CLI for creating and closing GitHub bug issues. Commands: `create`, `close`, `find`. Called by the QA review skill, the `post-commit` hook, and the CI workflow. |
 
 ## Claude Code skills
 
@@ -118,7 +127,7 @@ Performs a full pre-PR review of everything changed on the current branch relati
    - Flakiness (timing dependencies, async ordering issues, unresettable global state)
    - Maintainability (deeply nested conditionals, large multi-purpose functions, dead code)
    
-   Fixes every issue found with minimal targeted edits — does not refactor surrounding code.
+   For each bug found, opens a GitHub issue (via `scripts/bug-tracker.mjs`) **before** fixing it, then closes the issue with root-cause and fix details after the fix is applied. If an open issue with the same title already exists, it reuses it rather than creating a duplicate.
 
 3. **Test coverage** — decides whether new or updated tests are needed:
    - Unit tests when composable logic or component props/emits change
@@ -139,6 +148,16 @@ Performs a full pre-PR review of everything changed on the current branch relati
 7. **Reports** — summarises issues fixed, tests written, docs updated, and states APPROVED or BLOCKED with a reason.
 
 If blocked, `/qa-review` tells you exactly what to resolve before re-running.
+
+---
+
+### /report-bug
+
+**When to run:** when you discover a bug through manual testing.
+
+Guides you through capturing the bug details (observed behaviour, expected behaviour, reproduction steps), then opens a `bug`-labelled GitHub issue via `scripts/bug-tracker.mjs`. Deduplication is built in — if an open issue with the same title already exists, it reports the existing issue number instead of opening a duplicate.
+
+Once the bug is fixed, include `Fixes #N` in the commit message. The `post-commit` hook will automatically add a resolution comment and close the issue.
 
 ---
 
