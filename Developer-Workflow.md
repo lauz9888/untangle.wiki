@@ -173,15 +173,14 @@ flowchart TD
 
 Guardrails are automated enforcement points that prevent code quality and process problems from reaching the shared repository. Each one is active at a specific moment in the workflow and cannot be bypassed without explicitly working around it.
 
-There are five guardrails:
+There are four guardrails:
 
 | # | Guardrail | Enforced by | Trigger |
 |---|-----------|-------------|---------|
 | 1 | [QA Approval Gate](#1-qa-approval-gate) | `pre-push` git hook | `git push` |
 | 2 | [PR Creation Gate](#2-pr-creation-gate) | `PreToolUse` Claude Code hook | `gh pr create` |
-| 3 | [Session Commit Gate](#3-session-commit-gate) | `Stop` Claude Code hook (user-level) | End of Claude Code session |
-| 4 | [Issue Auto-Close](#4-issue-auto-close) | `post-commit` git hook | `git commit` |
-| 5 | [CI Pipeline Gate](#5-ci-pipeline-gate) | GitHub Actions | PR open / push to PR branch |
+| 3 | [Issue Auto-Close](#3-issue-auto-close) | `post-commit` git hook | `git commit` |
+| 4 | [CI Pipeline Gate](#4-ci-pipeline-gate) | GitHub Actions | PR open / push to PR branch |
 
 ---
 
@@ -243,40 +242,15 @@ This hook catches two scenarios the `pre-push` hook cannot:
 
 ---
 
-### 3. Session Commit Gate
-
-**What it prevents:** a Claude Code session ending with work that has not been committed and pushed — i.e. losing changes or leaving the repository in an inconsistent state between sessions.
-
-**How it works:**
-
-The Claude Code `Stop` event fires whenever a session ends (user closes it, timeout, or explicit exit). The `stop-hook-git-check.sh` script is registered as a `Stop` hook in the user-level `~/.claude/settings.json`.
-
-Note: the project-level `.claude/settings.json` also registers a `Stop` hook for workflow step chaining. Both hooks run on every `Stop` event; either returning `exit 2` continues the session.
-
-**Enforcement — `~/.claude/stop-hook-git-check.sh`:**
-
-The script reads the session's JSON payload and:
-
-1. **Skips** if `stop_hook_active` is `true` (prevents recursive invocation).
-2. **Skips** if not inside a git repository.
-3. **Skips** if the repository has no configured remote (nothing to push to).
-4. **Fails with an error** (`exit 2`) if there are uncommitted staged or unstaged changes (`git diff --quiet && git diff --cached --quiet`).
-5. **Fails with an error** if there are untracked files (`git ls-files --others --exclude-standard`).
-6. **Fails with an error** if there are unpushed commits:
-   - If the branch has a remote counterpart: checks `git rev-list origin/<branch>..HEAD --count`
-   - If the branch does not exist on the remote yet: checks `git rev-list origin/HEAD..HEAD --count`
-
-An `exit 2` from a `Stop` hook causes Claude Code to block the session from ending and surface the error message to the user, prompting them to commit and push before closing.
-
----
-
-### 4. Issue Auto-Close
+### 3. Issue Auto-Close
 
 **What it prevents:** bug issues being left open on GitHub after the bug has been fixed, which would pollute the issue tracker with stale bugs and make it hard to see what is actually broken.
 
 **How it works:**
 
-This guardrail is not blocking — it fires automatically after every commit and closes linked issues without requiring any manual action beyond writing the commit message correctly.
+This guardrail is not blocking — it fires automatically after every commit on the manual workflow path and closes linked issues without requiring any manual action beyond writing the commit message correctly.
+
+Note: the `post-commit` hook skips inside git worktrees. Commits made during the automated pipeline therefore do not trigger it — issues raised during the pipeline are closed explicitly by `/report-bug` instead.
 
 **Enforcement — `scripts/post-commit` git hook:**
 
@@ -294,7 +268,7 @@ After every `git commit` in the main repository checkout (skipped inside worktre
 
 ---
 
-### 5. CI Pipeline Gate
+### 4. CI Pipeline Gate
 
 **What it prevents:** merging code that breaks the unit test suite, E2E test suite, or production build.
 
@@ -345,7 +319,7 @@ Kills the process on port 5173 so a stale server doesn't outlast the merge. The 
 
 **Trigger:** after every `git commit` in the main repo checkout.
 
-See [guardrail 4](#4-issue-auto-close) for full details.
+See [guardrail 3](#3-issue-auto-close) for full details.
 
 ### pre-push
 
@@ -399,12 +373,6 @@ Kills the process on port 5173. Mirrors the `post-merge` git hook so servers don
 Trigger: before any `Bash` tool call that invokes `gh pr create`.
 
 See [guardrail 2](#2-pr-creation-gate) for full details.
-
-**`Stop` — session commit gate**
-
-Trigger: end of every Claude Code session.
-
-See [guardrail 3](#3-session-commit-gate) for full details.
 
 ---
 
