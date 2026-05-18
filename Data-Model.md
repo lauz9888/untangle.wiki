@@ -65,6 +65,31 @@ function migrateTask(task) {
 
 This means old tasks load safely without breaking. When adding a new field to the schema, add a default for it in `migrateTask`.
 
+## Streak data
+
+Streak state is stored under two separate keys, managed entirely by `useStreak.js`.
+
+**`"untangle-streak"`** — current streak count and the date of the last completion:
+
+```js
+{
+  count:             number,  // current streak length in days
+  lastCompletedDate: string | null  // 'YYYY-MM-DD', local time
+}
+```
+
+**`"untangle-streak-settings"`** — user-configured exclusion rules:
+
+```js
+{
+  excludeWeekends:     boolean,
+  excludeBankHolidays: boolean,
+  freezeUntil:         null | string  // 'YYYY-MM-DD'
+}
+```
+
+`freezeUntil` excludes all days on or before that date from gap detection and from completion recording. Setting it to `null` disables the freeze.
+
 ## Completed tasks
 
 Completed tasks are **not removed** from `localStorage`. Their `completedAt` timestamp is set and they stay in the `tasks` array. The history panel queries completed tasks by their `completedAt` date to build the weekly bar chart. This means deleting a completed task also removes it from history.

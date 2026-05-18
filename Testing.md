@@ -45,6 +45,7 @@ Each feature folder contains exactly two files — this split is intentional and
 | `encouragement/` | 100 unique messages; 5s auto-dismiss; manual dismiss |
 | `tough-love/` | 100 unique messages; click-to-dismiss; mutual dismissal with encouragement |
 | `settings/` | About modal opens and closes via button and backdrop |
+| `streak/` | First completion sets count to 1; same-day no-op; consecutive day increments; gap resets; streak alive/dead display; weekend, bank holiday, and freeze exclusions individually and combined; settings persistence; midnight rollover; App.vue display rendering; SettingsPanel toggle and date-picker interactions |
 
 ### What unit tests don't cover
 
@@ -74,6 +75,7 @@ Each spec file clears `localStorage` and reloads the page in `beforeEach` so tes
 | `settings.spec.js` | Panel and About modal open/close via button and overlay |
 | `encouragement.spec.js` | Toast appears, auto-dismisses after 5s, click-to-dismiss, mutual dismissal with tough love |
 | `tough-love.spec.js` | Toast appears, click-to-dismiss, mutual dismissal with encouragement |
+| `streak.spec.js` | Display renders; increments on completion; same-day no-op; existing streak loaded from storage; dead streak after gap; increments onto existing streak; count survives reload; settings panel UI (all toggles, freeze date picker); settings persist across reload |
 
 ### Helpers
 

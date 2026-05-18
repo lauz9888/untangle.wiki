@@ -66,9 +66,25 @@ Click the **Tough Love** button in the header (between Encourage Me and History)
 
 The toast can be clicked to dismiss early. The two toast types are **mutually exclusive**: opening one dismisses the other.
 
-## Settings / About
+## Streak tracker
 
-Click the cog icon to open the settings panel, then **About** to see a feature summary.
+A flame icon and day count in the header shows how many consecutive days you've completed at least one task. The counter increments on the first completion of each new day and resets to 0 if a full active day passes with nothing completed. The icon glows when the streak is active.
+
+## Settings
+
+Click the cog icon to open the settings panel.
+
+**About** — opens a plain-language feature summary.
+
+**Streak** — three independent exclusion rules for the streak counter:
+
+| Setting | Effect |
+|---------|--------|
+| **Exclude weekends** | Saturday and Sunday are skipped entirely — no completion required and completions on those days don't increment the count |
+| **Exclude UK bank holidays** | England and Wales public holidays (2024–2028) are treated the same way as excluded weekends |
+| **Streak freeze** | Pauses the streak until a chosen date. Days up to and including that date don't count as gaps and don't increment. The first active day after the freeze date is the next required completion |
+
+All three rules are independent and can be combined in any combination.
 
 ## Persistence
 

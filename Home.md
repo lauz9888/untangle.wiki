@@ -9,7 +9,7 @@ This wiki is the contributor reference for Untangle. For a product overview and 
 | Page | What's in it |
 |------|-------------|
 | [Getting Started](Getting-Started) | Clone, install, run locally, git hooks |
-| [Features](Features) | Full feature reference — energy filtering, columns, subtasks, history, encouragement, tough love |
+| [Features](Features) | Full feature reference — energy filtering, columns, subtasks, history, streak tracker, encouragement, tough love, settings |
 | [Architecture](Architecture) | Composable singleton pattern, component responsibilities, state flow, drag-and-drop, styling |
 | [Data Model](Data-Model) | Task schema, energy ranks, localStorage format, migration |
 | [Testing](Testing) | Coverage approach, what sits at each test level, CI |

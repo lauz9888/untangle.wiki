@@ -22,6 +22,7 @@ src/
 │   └── ToughLoveToast.vue
 ├── composables/
 │   ├── useTasks.js          # Core state — tasks and energy
+│   ├── useStreak.js         # Streak counter, exclusion rules, settings
 │   ├── useCelebration.js    # Celebration popup state
 │   ├── useEncouragement.js  # Encouragement toast state
 │   └── useToughLove.js      # Tough Love toast state
@@ -43,7 +44,9 @@ export function useTasks() {
 }
 ```
 
-`useCelebration`, `useEncouragement`, and `useToughLove` follow the same pattern for their popup/toast state.
+`useStreak`, `useCelebration`, `useEncouragement`, and `useToughLove` all follow the same singleton pattern.
+
+`useStreak` exposes `streakCount` (a computed ref) and `streakSettings` (a reactive ref persisted to localStorage). It also exports `recordCompletion()`, which `useTasks` calls inside `completeTask()`. The streak count recomputes automatically when the date rolls over, via a reactive `today` ref that a self-rescheduling `setTimeout` updates at local midnight.
 
 ## Component responsibilities
 
@@ -51,13 +54,13 @@ export function useTasks() {
 
 | Component | Responsibility |
 |-----------|---------------|
-| `App.vue` | Mounts panels (history, settings, celebration, encouragement, tough love), renders header and `TaskBoard` |
+| `App.vue` | Mounts panels (history, settings, celebration, encouragement, tough love), renders header controls including streak display and `TaskBoard` |
 | `TaskBoard.vue` | Renders three `TaskColumn` components in a grid |
 | `TaskColumn.vue` | Column header, task list, add-task form, drag-and-drop zone |
 | `TaskCard.vue` | Display mode + edit mode toggle for a single task; drag source |
 | `EnergySelector.vue` | Header button group for current energy level |
 | `HistoryPanel.vue` | Modal with bar chart of weekly completions |
-| `SettingsPanel.vue` | Slide-in panel with About modal |
+| `SettingsPanel.vue` | Slide-in panel with About modal and streak settings section |
 | `CelebrationPopup.vue` | Full-screen overlay popup, 3.5s auto-dismiss |
 | `EncouragementToast.vue` | Bottom toast, 5s auto-dismiss, `aria-live` region |
 | `ToughLoveToast.vue` | Bottom toast, click-to-dismiss, `aria-live` region; mutually exclusive with `EncouragementToast` |
@@ -69,11 +72,15 @@ localStorage
      ↕ (on load / on change)
 useTasks.js  ←──────────────────────────────────────────────┐
      ↓                                                       │
+     ├── completeTask() ──→ useStreak.recordCompletion()     │
+     │                           ↕ localStorage              │
 TaskBoard → TaskColumn → TaskCard (display)                  │
                       → TaskCard (edit) ─── updateTask() ───┘
 ```
 
 `useTasks` watches `tasks` with `{ deep: true }` and writes to `localStorage` on every change. On initialisation it reads from `localStorage` and runs each task through `migrateTask()` to add any fields that were introduced after the task was first saved.
+
+`useStreak` stores streak data and settings in their own `localStorage` keys. It watches `streakSettings` with `{ deep: true }` and persists on every change.
 
 ## Drag and drop
 
