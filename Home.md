@@ -4,6 +4,14 @@ This wiki is the contributor reference for Untangle. For a product overview and 
 
 ---
 
+## About
+
+Untangle was built by a software testing professional as a personal productivity tool — a way to cut through procrastination, build momentum, and actually get things done. The energy-level model and streak tracker reflect how task motivation really works in practice: some days you have the capacity for hard things, and some days you don't.
+
+The repo structure, testing approach, and documentation style also reflect a deliberate experiment in AI-assisted development. The creator used this project to explore what it looks like to bring AI into a real development and testing pipeline — not just for code generation, but for QA review, test authorship, wiki maintenance, and the full contributor workflow. The goal was to understand where AI genuinely helps and where human judgement is still essential.
+
+---
+
 ## Pages
 
 | Page | What's in it |
