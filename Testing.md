@@ -61,6 +61,20 @@ Each feature folder contains exactly two files — this split is intentional and
 
 Each spec file clears `localStorage` and reloads the page in `beforeEach` so tests are fully independent.
 
+### Why E2E, even where unit tests already cover the same behaviour
+
+Unit tests verify that the logic is correct in isolation. E2E tests verify that the logic is actually reachable by a user — that the right handler is wired to the right element, that state changes propagate to the DOM, and that the full chain from interaction to visible outcome works in a real browser.
+
+The overlap is deliberate, not redundant:
+
+- **Wiring gaps.** A unit test can confirm that `completeTask()` emits a celebration event. Only an E2E test confirms that clicking the checkbox on a `TaskCard` calls `completeTask()` at all, and that the celebration popup then appears on screen.
+- **Real browser constraints.** Drag-and-drop, touch events, and keyboard focus behaviour cannot be meaningfully faked in jsdom. E2E tests are the only reliable check for `task-movement.spec.js` and `keyboard.spec.js`.
+- **Persistence across a page reload.** Unit tests exercise the localStorage read/write functions directly. E2E tests confirm that data written in one page session is correctly read back and rendered after a full browser reload — a different failure mode.
+- **Real timers.** Unit tests use fake timers and advance them programmatically. The 5-second auto-dismiss in `encouragement.spec.js` and the 3.5-second celebration dismiss in `task-management.spec.js` run against the actual clock, catching any timer that was accidentally reset, debounced, or never started.
+- **Multi-component interactions.** The mutual-dismissal behaviour between the Encouragement and Tough Love toasts spans two composables and two components. Unit tests cover each side independently; E2E tests are the only layer that catches interference between them in a live page.
+
+The rule of thumb applied here: if the failure mode is "the logic is wrong", a unit test catches it. If the failure mode is "the logic is right but the user can't trigger it", an E2E test catches it.
+
 ### What's covered
 
 | File | Behaviours tested |
