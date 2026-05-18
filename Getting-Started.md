@@ -97,6 +97,78 @@ This is a second enforcement point — it catches the case where someone creates
 | `scripts/kill-port.sh` | Kills the process on a given port. Tries `lsof` (macOS/Linux/Git Bash) first, falls back to a PowerShell `Get-NetTCPConnection` call (Windows). Sourced by `post-checkout` and `post-merge`. |
 | `scripts/check-qa-approved.sh` | Reads the QA approval marker and exits 1 with an error message if missing or stale. Called by `pre-push`. |
 
+## Claude Code skills
+
+Skills are custom slash commands defined in `.claude/skills/`. They run inside Claude Code sessions and orchestrate multi-step workflows that would be tedious to do by hand. Run them by typing `/skill-name` in a Claude Code conversation.
+
+### /qa-review
+
+**When to run:** before pushing a branch or creating a pull request.
+
+Performs a full pre-PR review of everything changed on the current branch relative to `main`, then writes a QA approval marker so the `pre-push` git hook and the `PreToolUse` Claude Code hook will allow the push and PR to proceed.
+
+**What it does, in order:**
+
+1. **Diffs the branch** — lists every changed file, grouped as source, tests, docs, or config. Resolves the project root correctly for git worktrees (where `node_modules` lives in the main repo, not the worktree).
+
+2. **Code quality review** — inspects each changed source file for:
+   - Contradictory logic (conditions that can never be true, state set and immediately overwritten)
+   - Vague logic (magic numbers, boolean arguments with no obvious meaning at the call site, poor variable names)
+   - Inefficiency (unnecessary Vue reactive re-computation, repeated lookups inside loops, recomputed derived state that could be cached)
+   - Flakiness (timing dependencies, async ordering issues, unresettable global state)
+   - Maintainability (deeply nested conditionals, large multi-purpose functions, dead code)
+   
+   Fixes every issue found with minimal targeted edits — does not refactor surrounding code.
+
+3. **Test coverage** — decides whether new or updated tests are needed:
+   - Unit tests when composable logic or component props/emits change
+   - E2E tests when a user-visible feature or interaction is added, changed, or fixed
+   
+   Writes missing tests, then runs the full suite:
+   ```bash
+   npm test -- --run        # unit tests (Vitest)
+   npm run test:e2e         # end-to-end tests (Playwright)
+   ```
+
+4. **Documentation review** — checks every changed `.md` file plus `README.md` and `CLAUDE.md` unconditionally, and updates any that are now wrong or incomplete. Only touches user-facing or contributor-facing information, not internal implementation details.
+
+5. **Final verification** — runs all tests again and blocks on any failure.
+
+6. **Writes the approval marker** — if everything is clean, creates `.git/claude-qa/<branch>.approved` containing the current commit hash. The filename uses the branch name with `/` and `\` replaced by `_`. This marker is what the `pre-push` hook and the `gh pr create` hook check before allowing a push or PR.
+
+7. **Reports** — summarises issues fixed, tests written, docs updated, and states APPROVED or BLOCKED with a reason.
+
+If blocked, `/qa-review` tells you exactly what to resolve before re-running.
+
+---
+
+### /wiki-update
+
+**When to run:** after a direct push to `main` (the GitHub Actions workflow in `.github/workflows/wiki-update.yml` handles PR merges automatically, so you only need this for hotfixes or direct commits).
+
+Reviews the wiki against recent changes and updates any pages that are out of date.
+
+**What it does, in order:**
+
+1. **Determines which commits to review** — uses `git log` and `git diff` to get the recent diff. On a branch, compares against `main`; on `main`, uses the last commit. Asks which commit range to cover if reviewing something specific.
+
+2. **Clones or updates the wiki** — checks whether `./wiki/` already exists. If not, clones `https://github.com/lauz9888/untangle.wiki.git`. If yes, pulls the latest.
+
+3. **Runs `scripts/update-wiki.mjs`** — this script calls the Claude API to compare the diff against every wiki page (`Home.md`, `Getting-Started.md`, `Features.md`, `Architecture.md`, `Data-Model.md`, `Testing.md`, `_Sidebar.md`) and writes updated content to any that need it. Requires `ANTHROPIC_API_KEY` to be set.
+   
+   If the API key is unavailable, the skill falls back to a manual review against the same criteria.
+
+4. **Commits and pushes** — stages all changes in `./wiki/`, commits with the message `Wiki: reflect <description>`, and pushes to the wiki repo.
+
+5. **Reports** — lists which pages were updated and why, or confirms nothing needed changing.
+
+**Update criteria** — the script updates a wiki page when:
+- A user-facing feature works differently
+- A new feature, command, file path, or architectural concept exists that the wiki doesn't cover
+- Something documented is now wrong or misleading
+
+It does **not** update for internal refactors, test additions, dependency bumps, CI tweaks, or comment-only changes.
+
 ## First use
 
 1. Open `http://localhost:5173`
