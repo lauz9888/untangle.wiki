@@ -8,7 +8,7 @@ Changes follow one of two paths depending on whether you're working with Claude 
 
 ## Automated workflow (with Claude Code)
 
-When you send Claude Code a message describing a change, a `UserPromptSubmit` hook detects the intent and kicks off a nine-step pipeline. Each step is a Claude Code skill. A `Stop` hook in `.claude/settings.json` reads the pipeline state after each response and automatically chains to the next skill — no manual `/commands` needed between steps.
+When you send Claude Code a message describing a change, a `UserPromptSubmit` hook detects the intent and kicks off a ten-step pipeline. Each step is a Claude Code skill. A `Stop` hook in `.claude/settings.json` reads the pipeline state after each response and automatically chains to the next skill — no manual `/commands` needed between steps.
 
 ```mermaid
 flowchart TD
@@ -58,7 +58,9 @@ flowchart TD
     DM["/deploy-main
     CI + create PR + merge"]:::skill
     DM --> MERGED([Merged to main]):::done
-    MERGED --> WIKI("⚡ wiki-update.yml
+    MERGED --> PDR["/post-deploy-report
+    Generates change report"]:::skill
+    PDR --> WIKI("⚡ wiki-update.yml
     Wiki updated automatically"):::auto
 
     IMPL -.->|loop-back| REQ
@@ -86,6 +88,7 @@ flowchart TD
 | 7 | `/document-analysis` | Updates README and CLAUDE.md; asks developer about deployment path | Developer chooses path |
 | 8a | `/deploy-branch` | CI build + unit + E2E; pushes to branch for manual testing | Developer ready to merge |
 | 8b | `/deploy-main` | Full CI + create PR + merge to main; writes QA marker | Merged |
+| 9 | `/post-deploy-report` | Pulls PR and issue data from GitHub; generates an analytical change report committed to `reports/` | Report committed |
 
 ### Loop-backs
 
@@ -348,7 +351,8 @@ Runs before every message is processed by Claude. It reads `.claude/workflow/sta
 
 Runs after every Claude Code response. It reads `.claude/workflow/state.json` and:
 
-- If `pending_next_step` is set: updates `current_step`, clears the flag, then returns `exit 2` with a message telling Claude to immediately run the next skill. This causes Claude Code to continue the session rather than ending it.
+- If `pending_next_step` is set and `awaiting_input` is not set: updates `current_step`, clears the flag, then returns `exit 2` with a message telling Claude to immediately run the next skill. This causes Claude Code to continue the session rather than ending it.
+- If `awaiting_input` is set: returns `exit 0` without advancing — the pipeline stays on the current step until the developer answers the pending question.
 - If a loop-back is pending: routes to the earlier step with the loop-back reason as context.
 - If no transition is pending: returns `exit 0` (normal stop).
 
@@ -385,13 +389,13 @@ See [guardrail 2](#2-pr-creation-gate) for full details.
 | `scripts/check-qa-approved.sh` | Reads the QA approval marker and exits 1 with an error if missing or stale. Called by `pre-push` and the `PreToolUse` hook. |
 | `scripts/mark-qa-approved.sh` | Manual alternative to `/qa-review`: runs tests and writes the QA approval marker. Use `--e2e` to also run the E2E suite. The code review itself remains your responsibility. |
 | `scripts/bug-tracker.mjs` | CLI for creating and closing GitHub bug issues. Commands: `create`, `close`, `find`. Called by `/report-bug`, the `post-commit` hook, and CI. |
-| `scripts/workflow-state.mjs` | CLI for reading and writing the pipeline state file (`.claude/workflow/state.json`). Used by the workflow skills and project-level hooks to pass state between pipeline steps. Commands: `get`, `start`, `approve`, `set`, `loop-back`, `reset`, `check-transition`, `check-prompt`. |
+| `scripts/workflow-state.mjs` | CLI for reading and writing the pipeline state file (`.claude/workflow/state.json`). Used by the workflow skills and project-level hooks to pass state between pipeline steps. Commands: `get`, `start`, `approve`, `set`, `await-input`, `clear-awaiting`, `loop-back`, `reset`, `check-transition`, `check-prompt`. |
 
 ---
 
 ## Claude Code skills
 
-Skills are custom slash commands defined in `.claude/skills/`. They run inside Claude Code sessions and can be invoked by typing `/skill-name`. The nine pipeline skills are chained automatically by the workflow hooks; the remaining three are standalone utilities.
+Skills are custom slash commands defined in `.claude/skills/`. They run inside Claude Code sessions and can be invoked by typing `/skill-name`. The ten pipeline skills are chained automatically by the workflow hooks; the remaining three are standalone utilities.
 
 ### Pipeline skills
 
@@ -472,7 +476,13 @@ Runs the full CI pipeline locally in order: build check, unit tests, E2E tests. 
 
 **Step 8b of the automated pipeline (deployment step).**
 
-Runs the full CI pipeline locally in order. Commits any uncommitted changes. Writes the QA approval marker so the `pre-push` and `PreToolUse` guardrails are satisfied. Creates a pull request with a structured body and merges it. Deletes the source branch. Resets workflow state.
+Runs the full CI pipeline locally in order. Commits any uncommitted changes. Writes the QA approval marker so the `pre-push` and `PreToolUse` guardrails are satisfied. Creates a pull request with a structured body and merges it. Deletes the source branch. Triggers `/post-deploy-report` to generate a change report. Resets workflow state.
+
+#### /post-deploy-report
+
+**Step 9 of the automated pipeline.**
+
+Runs after `/deploy-main` has merged the change. Reads the workflow state for the PR number, fetches PR metadata and any linked issue data from the GitHub API, then writes an analytical change report to `reports/YYYY-MM-DD-pr-N-slug.md`. The report covers what changed, why, and a bug analysis section that cross-references any issues raised and resolved during the pipeline. The file is committed directly to `main`.
 
 ---
 
