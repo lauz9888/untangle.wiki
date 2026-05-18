@@ -37,6 +37,10 @@ Each column has a **+ Add a task** form at the bottom. You can set:
 - **Available from** — hides the task from view until a future date
 - **Subtasks** — a checklist of smaller steps
 
+## Overdue tasks
+
+When a task's due date has passed, a persistent **!** alert icon appears in the top-right corner of the card. Clicking it opens the edit form and displays an encouraging prompt between the energy selector and the date pickers, nudging you to commit to a realistic new due date. The message clears when you save or cancel.
+
 ## Editing a task
 
 Click the pencil (✎) icon on any task card to open the edit form. All fields can be changed after creation.

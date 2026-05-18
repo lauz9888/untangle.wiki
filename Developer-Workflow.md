@@ -281,18 +281,30 @@ GitHub Actions runs the CI workflow automatically on every pull request and on e
 
 **Enforcement — GitHub Actions CI:**
 
-The pipeline runs three jobs in parallel:
+There are two pipelines. The branch pipeline runs on pull requests; the main pipeline runs on every push to `main`.
 
-- **Unit tests** — `npm test -- --run` (Vitest)
-- **E2E tests** — `npm run test:e2e` (Playwright)
+**Branch pipeline** (`.github/workflows/branch.yml`) — five parallel jobs:
+
 - **Build** — `npm run build` (Vite)
+- **Unit tests** — `npm test -- --run` (Vitest)
+- **Coverage gate** — `npm run test:coverage` — fails if any threshold drops below 80%
+- **E2E tests** — `npm run test:e2e -- --project=functional` (Playwright)
+- **Basic accessibility** — `npm run test:e2e -- --project=accessibility` (axe, blocks on serious/critical violations)
+
+**Main pipeline** (`.github/workflows/main.yml`) — nine quality gates:
+
+- **Lint / format check** — ESLint + Prettier
+- **Build**, **Unit tests**, **Coverage gate**, **E2E tests**, **Accessibility** — same as branch
+- **Security audit** — `npm audit --audit-level=high --omit=dev`
+- **PWA validation** — Lighthouse CI (accessibility ≥ 90, best-practices ≥ 90, PWA installability)
+- **Documentation check** — `node scripts/check-docs.mjs`
 
 If any job fails:
 
-1. GitHub marks the PR as failing and **blocks merging** (branch protection rules require all jobs to pass).
-2. `scripts/bug-tracker.mjs create` is called automatically with source `ci`, opening a GitHub issue labelled `bug`. Deduplication is built in — if an open issue with the same title already exists, no duplicate is created.
+1. GitHub marks the PR or push as failing and **blocks merging**.
+2. `scripts/bug-tracker.mjs create` is called automatically with source `ci-unit-tests` or `ci-e2e-tests`, opening a GitHub issue labelled `bug`. Deduplication is built in — if an open issue with the same title already exists, no duplicate is created.
 
-**To satisfy this guardrail:** fix the failing test or build error, commit with `Fixes #N` in the message (so the issue auto-closes), and push to the PR branch. CI re-runs automatically on the new push.
+**To satisfy this guardrail:** fix the failure, then run `node scripts/bug-tracker.mjs close` to close the issue (or include `Fixes #N` in the commit message so the `post-commit` hook closes it). Push to the PR branch — CI re-runs automatically.
 
 ---
 

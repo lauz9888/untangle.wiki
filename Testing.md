@@ -103,16 +103,38 @@ openEdit(page, title)                  // clicks the edit icon on a card
 
 ## CI
 
-Three parallel jobs run on every push and pull request (`.github/workflows/ci.yml`):
+There are two pipelines. Both must pass before code reaches production.
 
-| Job | Command |
-|-----|---------|
+### Branch pipeline (`.github/workflows/branch.yml`)
+
+Runs on every pull request and push to non-main branches. All jobs run in parallel:
+
+| Job | What it checks |
+|-----|---------------|
+| Build | `npm run build` — Vite production build |
+| Unit tests | `npm test -- --run` — full Vitest suite |
+| Coverage gate | `npm run test:coverage` — fails if any threshold drops below 80% |
+| E2E tests | `npm run test:e2e` — Playwright functional suite (Chromium) |
+| Basic accessibility | `npm run test:e2e -- --project=accessibility` — axe checks; blocks on serious/critical violations |
+
+All five must pass before a PR can merge. A deploy-preview artifact is also uploaded so the branch build can be downloaded for manual testing.
+
+### Main pipeline (`.github/workflows/main.yml`)
+
+Runs on every push to `main`. Nine quality gates must pass before production is touched:
+
+| Job | What it checks |
+|-----|---------------|
+| Lint / format check | ESLint + Prettier — blocks on any lint error or formatting difference |
+| Build | `npm run build` |
 | Unit tests | `npm test -- --run` |
-| E2E tests | `npm run test:e2e` (installs Chromium) |
-| Build check | `npm run build` |
+| Coverage gate | `npm run test:coverage` — same 80% thresholds |
+| E2E tests | `npm run test:e2e -- --project=functional` |
+| Accessibility | `npm run test:e2e -- --project=accessibility` — full axe suite |
+| Security audit | `npm audit --audit-level=high --omit=dev` — blocks on high/critical vulnerabilities |
+| PWA validation | Lighthouse CI — accessibility ≥ 90, best-practices ≥ 90, manifest + service worker gates |
+| Documentation check | `node scripts/check-docs.mjs` — README exists and contains required sections |
 
-All three must pass before a PR can merge.
-
-If either test job fails, the CI workflow automatically creates a GitHub issue labelled `bug` linking back to the failed run. If an open issue with the same title already exists, no duplicate is created. Close the issue by including `Fixes #N` in the commit message that resolves the failure — the `post-commit` hook will add a resolution comment and close it automatically.
+If any job fails, the CI workflow automatically creates a GitHub issue labelled `bug` linking back to the failed run. If an open issue with the same title already exists, no duplicate is created. After fixing the failure, run the close step (`node scripts/bug-tracker.mjs close`) — or include `Fixes #N` in the commit message so the `post-commit` hook closes it automatically.
 
 Test failures during development (in the `/unit-test-analysis` and `/e2e-test-analysis` pipeline steps, or during `/qa-review`) are tracked the same way — via `/report-bug` with source `unit-test` or `e2e-test` — before the source bug is fixed.

@@ -16,7 +16,7 @@ The AI accelerated execution. It did not substitute for the upstream thinking: t
 
 AI in code generation, used well, is a force multiplier for people who already know what they're building and why. The value isn't in outsourcing thinking — it's in compressing the distance between intention and implementation.
 
-Generated code that you can't read, reason about, or defend is technical debt with a particularly insidious origin: you didn't even write it. That standard applies here. The test suite (247 unit tests, 131 end-to-end tests) exists in part because AI-generated code demands the same scrutiny as any other — arguably more, because it can be confidently wrong in ways that are hard to spot without domain knowledge.
+Generated code that you can't read, reason about, or defend is technical debt with a particularly insidious origin: you didn't even write it. That standard applies here. The test suite (271 unit tests, 132 end-to-end tests) exists in part because AI-generated code demands the same scrutiny as any other — arguably more, because it can be confidently wrong in ways that are hard to spot without domain knowledge.
 
 The strongest case for AI in code generation isn't speed. It's that it makes capability more democratically available — enabling people closer to problems to build solutions, without waiting on resourcing pipelines. That only holds, though, if those people bring rigour to what they're asking the tool to do.
 
