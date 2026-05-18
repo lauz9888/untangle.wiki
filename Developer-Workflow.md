@@ -20,15 +20,21 @@ flowchart TD
     TEST[Test manually in browser]:::manual --> BUG_Q
 
     BUG_Q{Bug found?}
-
     BUG_Q -- Yes --> REPORT
     REPORT["/report-bug
     Opens GitHub issue #N"]:::skill --> FIX_MANUAL
     FIX_MANUAL[Fix the bug]:::manual --> COMMIT
 
-    BUG_Q -- No --> QA
+    BUG_Q -- No --> QA_CHOICE
+    QA_CHOICE{Claude Code\nor manual?}
 
-    subgraph qa_box ["🧑 Manual — run before every push"]
+    QA_CHOICE -- Manual --> MANUAL_APPROVE
+    MANUAL_APPROVE["sh scripts/mark-qa-approved.sh
+    Runs tests · writes marker"]:::manual --> COMMIT
+
+    QA_CHOICE -- Claude Code --> QA
+
+    subgraph qa_box ["Claude Code — /qa-review skill"]
         QA["/qa-review"]:::skill
         QA --> CODE_Q{Code quality bugs?}
         CODE_Q -- Found --> ISSUE1["Create GitHub issue
@@ -59,8 +65,7 @@ flowchart TD
     QA marker present
     and current?"}:::auto
     PRE_PUSH -- No --> BLOCK1
-    BLOCK1["❌ Push blocked
-    Re-run /qa-review"]:::blocked --> QA
+    BLOCK1["❌ Push blocked"]:::blocked --> QA_CHOICE
     PRE_PUSH -- Yes --> PUSHED[Push succeeds]:::done
 
     PUSHED --> PR_CREATE
@@ -70,8 +75,7 @@ flowchart TD
     QA marker present
     and current?"}:::auto
     CC_HOOK -- No --> BLOCK2
-    BLOCK2["❌ PR blocked
-    Re-run /qa-review"]:::blocked --> QA
+    BLOCK2["❌ PR blocked"]:::blocked --> QA_CHOICE
     CC_HOOK -- Yes --> PR_OPEN[PR opened on GitHub]:::done
 
     PR_OPEN --> CI
@@ -88,7 +92,6 @@ flowchart TD
     FIX_CI --> COMMIT
 
     MERGED --> WIKI_ACTION
-
     WIKI_ACTION("⚡ wiki-update.yml
     Wiki updated automatically"):::auto
 ```
@@ -135,12 +138,13 @@ Skipped inside git worktrees — the `/qa-review` skill handles issue closing th
 
 **Trigger:** `git push` on any branch except `main`/`master`.
 
-Calls `scripts/check-qa-approved.sh`, which looks for a QA approval marker at `.git/claude-qa/<branch>.approved`. The marker stores the commit hash that was reviewed. The push is blocked if:
+Calls `scripts/check-qa-approved.sh`, which looks for a QA approval marker at `.git/claude-qa/<branch>.approved`. The push is blocked if no marker exists or if the marker's commit doesn't match `HEAD`.
 
-- no marker exists (branch has never been QA reviewed), or
-- the marker's commit doesn't match `HEAD` (new commits were added after the last review).
+To satisfy the check:
+- **Claude Code:** run `/qa-review`
+- **Manual:** run `sh scripts/mark-qa-approved.sh`
 
-To pass the check, run `/qa-review` in Claude Code. Skipped inside git worktrees.
+Skipped inside git worktrees.
 
 ---
 
@@ -175,6 +179,7 @@ Runs the same QA marker check as `pre-push`: verifies `.git/claude-qa/<branch>.a
 | `scripts/install-hooks.sh` | Copies hook scripts from `scripts/` to `.git/hooks/` and sets execute bits. Run automatically by `npm prepare`. |
 | `scripts/kill-port.sh` | Kills the process on a given port. Tries `lsof` (macOS/Linux/Git Bash) first, falls back to PowerShell (Windows). Used by `post-checkout` and `post-merge`. |
 | `scripts/check-qa-approved.sh` | Reads the QA approval marker and exits 1 with an error if missing or stale. Called by `pre-push`. |
+| `scripts/mark-qa-approved.sh` | Manual alternative to `/qa-review`: runs tests and writes the QA approval marker. Use `--e2e` to also run the E2E suite. The code review itself remains your responsibility. |
 | `scripts/bug-tracker.mjs` | CLI for creating and closing GitHub bug issues. Commands: `create`, `close`, `find`. Called by the QA review skill, the `post-commit` hook, and CI. |
 
 ---
