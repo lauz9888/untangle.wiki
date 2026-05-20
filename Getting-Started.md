@@ -39,6 +39,6 @@ The development workflow is documented in [Developer Workflow](Developer-Workflo
 ## First use
 
 1. Open `http://localhost:5173`
-2. Add a task to any column using the **+ Add a task** form at the bottom of each column
+2. Add a task to any column using the **+ Add task** button at the bottom of each column
 3. Set your current energy level in the header — tasks requiring more energy will dim automatically
-4. Use the **Encourage me** button if you need a nudge
+4. Use the **Encourage Me** button if you need a nudge

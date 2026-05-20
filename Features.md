@@ -51,24 +51,24 @@ Add subtasks when a task has multiple steps. Each subtask has a checkbox. The ta
 
 ## Completing tasks
 
-Click the checkmark (✓) on a task card to mark it done. A celebration message pops up briefly. Completed tasks move to the history store and are used for the weekly chart.
+Click the checkmark (✓) on a task card to mark it done. A celebration message pops up for 3.5 seconds (click anywhere to dismiss early). Completed tasks move to the history store and are used for the weekly chart.
 
 When the completion updates the streak to a milestone day (1, 3, 7, 30, 90, 180, or 365), a special milestone message is shown instead of the usual random celebration — it stays visible for 5 seconds to let the achievement land. Subsequent completions on the same day show regular celebration messages.
 
 ## History panel
 
-Click the chart icon in the header to open the history panel. It shows:
+Click the **History** button in the header to open the history panel. It shows:
 
 - A bar chart of tasks completed each week for the past 4 weeks
 - A "best week ever" callout with the count and date range
 
 ## Encouragement
 
-Click the **Encourage me** button in the header to get a gentle, low-pressure message as a 5-second toast. There are 100 messages, picked at random, written with a neurodivergent audience in mind — validating effort, normalising off days, no toxic positivity.
+Click the **Encourage Me** button in the header to get a gentle, low-pressure message as a 5-second toast. There are 100 messages, picked at random, written with a neurodivergent audience in mind — validating effort, normalising off days, no toxic positivity.
 
 ## Tough Love
 
-Click the **Tough Love** button in the header (between Encourage Me and History) to get a firm-but-kind anti-procrastination push as a bottom-centre toast. There are 100 messages that cut through avoidance without being cruel — things like "The hardest part is starting. You've stalled long enough" or "Waiting for motivation? It shows up after you start, not before."
+Click the **Tough Love** button in the header (next to Encourage Me) to get a firm-but-kind anti-procrastination push as a bottom-centre toast. There are 100 messages that cut through avoidance without being cruel — things like "The hardest part is starting. You've stalled long enough" or "Waiting for motivation? It shows up after you start, not before."
 
 The toast can be clicked to dismiss early. The two toast types are **mutually exclusive**: opening one dismisses the other.
 

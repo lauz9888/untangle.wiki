@@ -37,16 +37,16 @@ A task is "over capacity" when its energy rank is greater than the current energ
 
 ## localStorage
 
-Tasks are stored under the key `"tasks"` as a JSON array:
+Tasks are stored under the key `"untangle-tasks"` as a JSON array:
 
 ```js
-localStorage.setItem('tasks', JSON.stringify(tasks.value))
+localStorage.setItem('untangle-tasks', JSON.stringify(tasks.value))
 ```
 
-The current energy selection is stored separately under `"currentEnergy"`:
+The current energy selection is stored separately under `"untangle-energy"`:
 
 ```js
-localStorage.setItem('currentEnergy', JSON.stringify(currentEnergy.value))
+localStorage.setItem('untangle-energy', currentEnergy.value ?? '')
 ```
 
 ## Data migration
@@ -56,8 +56,11 @@ When the app loads, each task is passed through `migrateTask()` in `useTasks.js`
 ```js
 function migrateTask(task) {
   return {
-    subtasks: [],
+    energy: null,
+    dueDate: null,
     availableFrom: null,
+    subtasks: [],
+    completedAt: null,
     ...task            // existing fields overwrite defaults
   }
 }

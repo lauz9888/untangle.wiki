@@ -23,9 +23,10 @@ src/
 ├── composables/
 │   ├── useTasks.js          # Core state — tasks and energy
 │   ├── useStreak.js         # Streak counter, exclusion rules, settings
-│   ├── useCelebration.js    # Celebration popup state
+│   ├── useCelebration.js    # Celebration popup state and milestone messages
 │   ├── useEncouragement.js  # Encouragement toast state
-│   └── useToughLove.js      # Tough Love toast state
+│   ├── useToughLove.js      # Tough Love toast state
+│   └── useDragDrop.js       # HTML5 + touch drag logic for task cards
 └── constants/
     └── energy.js            # Energy level and column definitions
 ```
@@ -63,7 +64,7 @@ export function useTasks() {
 | `SettingsPanel.vue` | Slide-in panel with About modal and streak settings section |
 | `CelebrationPopup.vue` | Full-screen overlay popup; 3.5s auto-dismiss for regular messages, 5s for milestone messages |
 | `EncouragementToast.vue` | Bottom toast, 5s auto-dismiss, `aria-live` region |
-| `ToughLoveToast.vue` | Bottom toast, click-to-dismiss, `aria-live` region; mutually exclusive with `EncouragementToast` |
+| `ToughLoveToast.vue` | Bottom toast, 5s auto-dismiss + click-to-dismiss early, `aria-live` region; mutually exclusive with `EncouragementToast` |
 
 ## Data flow
 
@@ -84,7 +85,11 @@ TaskBoard → TaskColumn → TaskCard (display)                  │
 
 ## Drag and drop
 
-Native HTML drag-and-drop API. `TaskCard` sets the dragged task's ID on `dataTransfer`. `TaskColumn` handles `dragover`/`drop` and calls `moveTaskToColumn()`. An `enterCount` counter on the drop zone avoids false `dragleave` events when the cursor moves over a child element.
+Drag logic is encapsulated in `useDragDrop.js` (`useTaskDrag`), which handles two independent mechanisms:
+
+**HTML5 drag (desktop/mouse):** `TaskCard` calls `useTaskDrag` which sets the dragged task's ID on `dataTransfer`. `TaskColumn` handles `dragover`/`drop` directly and calls `moveTaskToColumn()`. An `enterCount` counter on the drop zone avoids false `dragleave` events when the cursor moves over a child element.
+
+**Touch drag (mobile):** `useTaskDrag` listens for `touchstart`/`touchmove`/`touchend` on the card. On move threshold, it clones the card as a fixed-position ghost element that follows the finger. On release, `document.elementsFromPoint()` identifies the column under the touch point and calls `moveTaskToColumn()`. A module-level `activeTouchDragId` ref prevents two simultaneous touch drags.
 
 ## Styling
 
