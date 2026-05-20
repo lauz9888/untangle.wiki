@@ -368,6 +368,17 @@ Runs after every Claude Code response. It reads `.claude/workflow/state.json` an
 - If a loop-back is pending: routes to the earlier step with the loop-back reason as context.
 - If no transition is pending: returns `exit 0` (normal stop).
 
+**`PreToolUse` — branch protection and src edit gate**
+
+Trigger: before any `Edit` or `Write` tool call.
+
+Runs `scripts/check-edit-gate.mjs` before every file edit. It enforces two rules:
+
+1. **Branch protection** — blocks all file edits when the current branch is `main`. All changes must be made on a feature branch. If you're on main, run `/solution-analysis` to create one (automated workflow) or `git checkout -b feature/<name>` manually.
+2. **Src edit gate** — for edits to files under `src/`, the script checks additional conditions (e.g. that a workflow step is active when in the automated pipeline). Edits to tests, scripts, config, and docs are unrestricted.
+
+If blocked, the hook prints a `[BRANCH PROTECTION]` message explaining what to do. If branch detection fails (e.g. in a detached HEAD), the hook allows the edit to proceed.
+
 ### User-level hooks (`~/.claude/settings.json`)
 
 Configured per-developer. Applied across all projects; not checked into the repo.
