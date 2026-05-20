@@ -60,8 +60,8 @@ flowchart TD
     DM --> MERGED([Merged to main]):::done
     MERGED --> PDR["/post-deploy-report
     Generates change report"]:::skill
-    PDR --> WIKI("⚡ wiki-update.yml
-    Wiki updated automatically"):::auto
+    PDR --> WIKI("/wiki-update
+    Wiki pages updated"):::skill
 
     IMPL -.->|loop-back| REQ
     IMPL -.->|loop-back| SOL
@@ -167,7 +167,7 @@ flowchart TD
     end
 
     CI_ISSUE --> FIX_CI[Fix failure]:::manual --> COMMIT
-    MERGED --> WIKI("⚡ wiki updated"):::auto
+    MERGED --> WIKI("/wiki-update"):::skill
 ```
 
 ---
@@ -534,6 +534,6 @@ Source labels used:
 
 #### /wiki-update
 
-**When to run:** after a direct push to `main`. (PR merges trigger the GitHub Actions workflow automatically — you only need this for hotfixes or direct commits.)
+**When to run:** automatically as part of `/deploy-main` after every push to main. Can also be run manually (e.g. after a direct wiki edit).
 
-Reviews all wiki pages against the recent diff and updates any that are out of date. Clones the wiki repo if not already present, runs `scripts/update-wiki.mjs` (requires `ANTHROPIC_API_KEY`), commits, and pushes.
+Reviews all wiki pages against the recent diff and updates any that are out of date. Clones the wiki repo if not already present, runs `scripts/update-wiki.mjs` through the developer's local Claude Code session, commits, and pushes.
