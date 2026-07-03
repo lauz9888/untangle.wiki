@@ -6,8 +6,9 @@ Untangle is an energy-based task manager, built as a PWA. The codebase was reset
 
 The app currently ships a single homepage:
 
-- Top-left corner: the Untangle logo (a small abstract loop icon plus the "Untangle" wordmark).
-- Beneath the logo: the tagline "Space to think".
+- Top-left: the Untangle logo (a small abstract loop icon plus the "Untangle" wordmark), with the tagline "Space to think" beneath it.
+- Top-right: an energy-level selector with Low / Medium / High options. No level is selected by default, and the choice never persists across reloads.
+- Selecting a level shows a toast with an encouraging, level-appropriate message picked at random from a pool of 20 per level (gentle for Low, steady for Medium, energizing for High). The toast auto-dismisses after a few seconds or can be closed manually. Re-clicking the active level deselects it; switching directly to a different level replaces the toast.
 - The rest of the page is intentionally blank — the task manager itself hasn't been rebuilt yet.
 
 ## Development process
