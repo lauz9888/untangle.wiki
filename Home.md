@@ -11,6 +11,7 @@ The app currently ships a single homepage:
 - Selecting a level shows a toast with an encouraging, level-appropriate message picked at random from a pool of 20 per level (gentle for Low, steady for Medium, energizing for High). The toast auto-dismisses after a few seconds or can be closed manually. Re-clicking the active level deselects it; switching directly to a different level replaces the toast.
 - Clicking "Encourage me" shows the same kind of toast, but with a general encouraging message picked at random from a separate pool of 50 — no energy level needs to be selected, and it doesn't change the current selection. Only one toast shows at a time, so this can replace (or be replaced by) an energy-level toast.
 - The rest of the page is intentionally blank — the task manager itself hasn't been rebuilt yet.
+- The layout is mobile-responsive: below 640px wide, the header stacks vertically (logo/tagline on top, energy panel and Encourage me button below, full width) instead of sitting side-by-side, and all buttons get a larger ~44px tap target. The toast keeps a visible margin from both screen edges at these widths too. Above 640px, the layout is unchanged from the desktop description above.
 
 ## Development process
 
