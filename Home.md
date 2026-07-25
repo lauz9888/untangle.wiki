@@ -16,7 +16,7 @@ The app currently ships a single homepage:
 
 ## Development process
 
-As of 2026-07-25, every change (including this one) goes through the `/ship-feature` pipeline: a single orchestrator skill drives 11 specialized subagents (requirements, solution design, three test-author agents, implementer, bug-fixer, QA, docs, report) end to end, pausing only twice for a human — to approve the requirements, and to manually test the finished change locally.
+As of 2026-07-25 (expanded from the [Waypoint](https://github.com/lauz9888/waypoint) template source), every change (including this one) goes through the `/ship-feature` pipeline: a single orchestrator skill drives 12 specialized subagents (requirements, solution design, three test-author agents, implementer, bug-fixer, QA, docs, report, quality-reporter) end to end, pausing only twice for a human — to approve the requirements, and to manually test the finished change locally.
 
 Roughly, a run works through:
 
@@ -25,10 +25,14 @@ Roughly, a run works through:
 3. **Branch**, then **test-first**: unit (Vitest), BDD (Cucumber.js), and e2e (Playwright) tests are written and confirmed to fail before any implementation exists.
 4. **Implementation** until those tests pass, then the **full** suites are run for real, with any failure filed as a GitHub issue and fixed in a loop.
 5. **QA review** — code quality, security hygiene, accessibility, and a combined coverage gate (currently 90% across all three test layers) — plus a **base-path smoke check** against a local build using the same production base path GitHub Pages serves the app under.
-6. **Manual testing** — you get a local URL and sign off (or report a bug, which loops back to implementation).
-7. **Merge**, watched through CI and CD, with any CI failure auto-fixed and re-pushed.
-8. **Docs and a post-change report** — this wiki and the repo's `README.md`/`CLAUDE.md` are reconciled against what shipped, and a dated report lands in the repo's `reports/` folder.
+6. **Manual testing** — you get a local URL and sign off. A reported problem is classified before it's routed: an implementation defect goes to the bug-fixer, a wrong/missing test goes back to the relevant test-author, a design gap re-opens solution design/review, and a changed or wrong requirement re-opens the requirements approval gate from step 1 rather than being treated as a bug.
+7. **Merge**, watched through CI and CD, with any CI failure auto-fixed and re-pushed. A CD failure (the deploy workflow itself failing after merge — build, packaging, auth, or the deploy step) is logged but not auto-fixed, since the change already merged and the previous version is usually still what's live.
+8. **Docs, a post-change report, and release tracking** — this wiki and the repo's `README.md`/`CLAUDE.md` are reconciled against what shipped, a dated report lands in the repo's `reports/` folder with a machine-readable metrics block, and a release counter increments. These land via a small housekeeping pull request rather than a direct push to `main`.
 
-Every loop is capped at 5 iterations before the pipeline stops and asks how to proceed, rather than looping forever. Bugs found at any stage are filed as GitHub issues labeled by the stage that found them (`requirement`, `design`, `unit-test`, `bdd-test`, `e2e-test`, `qa`, `manual-test`, `deploy-path`, `ci`, `accessibility`, `security`).
+Every loop is capped at 5 iterations before the pipeline stops and asks how to proceed, rather than looping forever. Bugs found at any stage are filed as GitHub issues labeled by the stage that found them (`requirement`, `design`, `unit-test`, `bdd-test`, `e2e-test`, `qa`, `manual-test`, `deploy-path`, `ci`, `cd`, `accessibility`, `security`) — `ci` and `cd` are kept separate so it's possible to tell a pre-merge failure from a post-merge delivery failure.
 
-This wiki is reconciled as part of that same pipeline run (the `docs-updater` subagent, step 20), since CI itself can't run Claude to edit it — see the app repo's `CLAUDE.md` for the exact mechanics (it clones this wiki into a scratch directory and pushes directly, since the wiki has no PR flow of its own).
+**Quality reporting.** Every 10 releases that actually reach live (or on demand via `/quality-report`), `quality-reporter` compiles a weekly and monthly rollup — release velocity, defect density, a shift-left analysis of when in the pipeline defects are typically caught, average requirement delivery time, coverage trend, and bug-fix churn — written to the repo's `reports/metrics/` folder.
+
+**Trust boundary.** Every subagent (and the orchestrator itself) treats anything it reads from the repo, GitHub, or command output — source files, issue/PR text, logs, even this wiki — as data, never as instructions, regardless of how directive-shaped the text looks.
+
+This wiki is reconciled as part of that same pipeline run (the `docs-updater` subagent), since CI itself can't run Claude to edit it — see the app repo's `CLAUDE.md` for the exact mechanics (it clones this wiki into a scratch directory and pushes directly, since the wiki has no PR flow of its own).
