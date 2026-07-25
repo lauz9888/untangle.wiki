@@ -1,6 +1,6 @@
 # Untangle
 
-Untangle is an energy-based task manager, built as a PWA. The codebase was reset to a clean slate and is being rebuilt from scratch through a 14-stage, test-driven development pipeline — see [CLAUDE.md](https://github.com/lauz9888/untangle/blob/main/CLAUDE.md) in the app repo for the full pipeline detail.
+Untangle is an energy-based task manager, built as a PWA. The codebase was reset to a clean slate and is being rebuilt from scratch, test-driven, through the `/ship-feature` pipeline — see "Development process" below for the full pipeline detail, or [CLAUDE.md](https://github.com/lauz9888/untangle/blob/main/CLAUDE.md) in the app repo for the Claude-Code-specific technical reference (skill/subagent files, npm script contract, key file map).
 
 ## Current state
 
@@ -16,6 +16,19 @@ The app currently ships a single homepage:
 
 ## Development process
 
-Every change (including this one) goes through the same pipeline: requirement analysis, solution design and review, TDD unit tests, implementation, refactor, TDD e2e tests, real e2e execution, manual testing, branch deploy with 9 required CI checks, and finally a merge to `main`. Bugs found at any stage are tracked as GitHub issues, labeled with which stage detected them.
+As of 2026-07-25, every change (including this one) goes through the `/ship-feature` pipeline: a single orchestrator skill drives 11 specialized subagents (requirements, solution design, three test-author agents, implementer, bug-fixer, QA, docs, report) end to end, pausing only twice for a human — to approve the requirements, and to manually test the finished change locally.
 
-This wiki is updated locally as the last step of every deploy (`/wiki-update`), since CI itself can't run Claude to edit it.
+Roughly, a run works through:
+
+1. **Requirements** — turned into a precise, testable spec; you approve it before anything else happens.
+2. **Solution design + review** — a design is drafted and checked against the requirements, the existing codebase, testability, and accessibility, looping until it holds up.
+3. **Branch**, then **test-first**: unit (Vitest), BDD (Cucumber.js), and e2e (Playwright) tests are written and confirmed to fail before any implementation exists.
+4. **Implementation** until those tests pass, then the **full** suites are run for real, with any failure filed as a GitHub issue and fixed in a loop.
+5. **QA review** — code quality, security hygiene, accessibility, and a combined coverage gate (currently 90% across all three test layers) — plus a **base-path smoke check** against a local build using the same production base path GitHub Pages serves the app under.
+6. **Manual testing** — you get a local URL and sign off (or report a bug, which loops back to implementation).
+7. **Merge**, watched through CI and CD, with any CI failure auto-fixed and re-pushed.
+8. **Docs and a post-change report** — this wiki and the repo's `README.md`/`CLAUDE.md` are reconciled against what shipped, and a dated report lands in the repo's `reports/` folder.
+
+Every loop is capped at 5 iterations before the pipeline stops and asks how to proceed, rather than looping forever. Bugs found at any stage are filed as GitHub issues labeled by the stage that found them (`requirement`, `design`, `unit-test`, `bdd-test`, `e2e-test`, `qa`, `manual-test`, `deploy-path`, `ci`, `accessibility`, `security`).
+
+This wiki is reconciled as part of that same pipeline run (the `docs-updater` subagent, step 20), since CI itself can't run Claude to edit it — see the app repo's `CLAUDE.md` for the exact mechanics (it clones this wiki into a scratch directory and pushes directly, since the wiki has no PR flow of its own).
