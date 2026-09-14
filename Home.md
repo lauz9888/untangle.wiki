@@ -24,7 +24,7 @@ Roughly, a run works through:
 
 1. **Requirements** — turned into a precise, testable spec; you approve it before anything else happens.
 2. **Solution design + review** — a design is drafted and checked against the requirements, the existing codebase, testability, and accessibility, looping until it holds up.
-3. **Branch**, then **test-first**: unit (Vitest), BDD (Cucumber.js), and e2e (Playwright) tests are written and confirmed to fail before any implementation exists.
+3. **Branch**, then **test-first**: unit (Vitest), BDD (Cucumber.js), and e2e (Playwright) tests are written and confirmed to fail before any implementation exists — see [Test strategy](Test-Strategy) for how a given change decides which of the three layers new coverage belongs in.
 4. **Implementation** until those tests pass, then the **full** suites are run for real, with any failure filed as a GitHub issue and fixed in a loop.
 5. **QA review** — code quality, security hygiene, accessibility, and a combined coverage gate (currently 90% across all three test layers) — plus a **base-path smoke check** against a local build using the same production base path GitHub Pages serves the app under.
 6. **Manual testing** — you get a local URL and sign off. A reported problem is classified before it's routed: an implementation defect goes to the bug-fixer, a wrong/missing test goes back to the relevant test-author, a design gap re-opens solution design/review, and a changed or wrong requirement re-opens the requirements approval gate from step 1 rather than being treated as a bug.
