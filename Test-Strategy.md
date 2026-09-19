@@ -14,7 +14,8 @@ section for the terse mechanical reference this page expands on narratively.
 
 Unit tests always come in pairs per feature — e.g. `tests/unit/energy-level/` holds
 `composable.test.ts` and `components.test.ts` side by side, and the same split repeats for
-`tests/unit/now-next-later/`, `tests/unit/add-task-modal/`, and `tests/unit/focus-trap/`:
+`tests/unit/now-next-later/`, `tests/unit/add-task-modal/`, `tests/unit/focus-trap/`, and
+`tests/unit/tasks/` (the task data model/store in `useTasks.ts`):
 
 - **`composable.test.ts`** exercises business logic and state transitions in isolation, with no
   component involved. It resets the module under test between cases (`vi.resetModules()`) so
@@ -50,8 +51,10 @@ feedback loops.
 Gherkin scenarios describe user-observable behavior at a coarser grain than unit tests — typically
 driving a composable or a mounted component through a scenario, without a full browser. Step
 definitions live in `features/step_definitions/` (`energy.steps.ts`,
-`section-collapse.steps.ts`, `add-task-modal.steps.ts`), with shared world/setup in
-`features/support/world.ts`.
+`section-collapse.steps.ts`, `add-task-modal.steps.ts`, `task-store.steps.ts`), with shared
+world/setup in `features/support/world.ts`. `features/task-management.feature` covers the task
+store's CRUD/toggle behaviors directly, plus an integration scenario driving both the Add Task
+modal and the store to confirm a successful Save actually persists a task.
 
 `features/now-next-later-sections.feature` is a representative example: it reads as a narrative —
 "all three sections are expanded at the start of a scenario", "collapsing one section leaves the
@@ -82,8 +85,13 @@ Two specs illustrate what only belongs here:
   real CSS breakpoints, real pixel geometry — is observable in jsdom.
 - `tests/e2e/a11y.spec.ts` runs `@axe-core/playwright` (same WCAG tag scope as the unit layer:
   `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`) against several real DOM states — the home page, a
-  toast showing, the Add Task modal open, a Now/Next/Later section collapsed at mobile viewport —
-  and is where `color-contrast` actually gets checked, since jsdom can't evaluate it.
+  toast showing, the Add Task modal open, a Now/Next/Later section collapsed at mobile viewport, an
+  incomplete task rendered, and a completed (`done: true`) task rendered — and is where
+  `color-contrast` actually gets checked, since jsdom can't evaluate it.
+- `tests/e2e/task-persistence.spec.ts` seeds/reads real `localStorage` and reloads the page to
+  verify a task (and its `done` state) survives a reload, and that corrupted stored JSON falls back
+  to an empty board rather than crashing — the real-browser counterpart to `useTasks.ts`'s
+  jsdom-level malformed-data unit test.
 
 **Best for:** full user journeys across the real DOM/CSS, responsive/mobile behavior at the
 project's `@media (max-width: 640px)` breakpoint, color-contrast accessibility, `localStorage`
@@ -94,7 +102,7 @@ persistence across a reload, and anything else that only manifests with real bro
 A practical checklist to run through when writing tests for a change, grounded in how the
 existing suites are actually organized:
 
-1. **Is this a pure state/logic change inside a composable** — `useTasks.js`, `useEnergyLevel.ts`,
+1. **Is this a pure state/logic change inside a composable** — `useTasks.ts`, `useEnergyLevel.ts`,
    `useSectionCollapse.ts`, or a future one? → a `composable.test.ts` case, following
    `tests/unit/energy-level/composable.test.ts`'s pattern of resetting the module and asserting
    directly on the composable's returned refs/functions.
