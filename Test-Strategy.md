@@ -50,22 +50,39 @@ feedback loops.
 
 Gherkin scenarios describe user-observable behavior at a coarser grain than unit tests — typically
 driving a composable or a mounted component through a scenario, without a full browser. Step
-definitions live in `features/step_definitions/` (`energy.steps.ts`,
-`section-collapse.steps.ts`, `add-task-modal.steps.ts`, `task-store.steps.ts`), with shared
-world/setup in `features/support/world.ts`. `features/task-management.feature` covers the task
-store's CRUD/toggle behaviors directly, plus an integration scenario driving both the Add Task
-modal and the store to confirm a successful Save actually persists a task.
+definitions live in `features/step_definitions/` (`energy.steps.ts`, `add-task-modal.steps.ts`,
+`task-store.steps.ts`), with shared world/setup in `features/support/world.ts`.
 
-`features/now-next-later-sections.feature` is a representative example: it reads as a narrative —
-"all three sections are expanded at the start of a scenario", "collapsing one section leaves the
-other two expanded", "expanding a previously collapsed section restores it without affecting the
-others" — using a `Scenario Outline` with an `Examples` table to cover Now/Next/Later without
-repeating the same steps three times. That's a shape that would be verbose to express as isolated
-unit assertions but reads naturally as Given/When/Then acceptance criteria.
+As of a 2026-09 trim (`.workflow/trim-bdd-duplication/` in the app repo; see the matching
+`reports/` entry), this layer is deliberately **not** a 1:1 restatement of unit coverage per
+composable. Every scenario that duplicated an existing `composable.test.ts` case at identical
+single-action/single-assertion grain was removed, including whole feature files that used to cover
+energy-level selection, "Encourage me"/"Tough love", toast dismissal, and Now/Next/Later
+section-collapse — all of that behavior remains exhaustively covered at the unit layer
+(`tests/unit/energy-level/`, `tests/unit/now-next-later/`), so nothing here lost coverage, only a
+redundant restatement of it. `energy.steps.ts` survived the trim only because its `Given('a fresh
+session', ...)` step is shared `Background` setup for every remaining feature.
 
-**Best for:** stakeholder-readable acceptance criteria, narrative scenarios spanning multiple
-steps/actions within one feature, behavior that's naturally a sequence of actions and outcomes
-rather than a single assertion.
+What's left is scoped to genuinely multi-step journeys with no unit-level equivalent shape:
+
+- `features/add-task-modal.feature` (5 scenarios) — the modal's open → mutate → request-close →
+  confirm/cancel/retry flows: opening pre-selects defaults, confirming a discard clears and
+  resets the draft, reopening after a discard starts fresh, cancelling a discard preserves the
+  draft, and a blocked Save (date conflict) succeeds once corrected.
+- `features/task-management.feature` (1 scenario) — "Tasks added in sequence come back in that
+  same order," asserting insertion order on the store's returned array, a property no unit test
+  asserts directly (the closest unit case only checks id ordering, not array order).
+
+Everything else that used to live in these two files — plain CRUD (add/reject-empty-name/
+toggle-done/remove/update, etc.) and a cross-composable "Save persists to the store" scenario —
+turned out to already be covered at the unit layer too: `tests/unit/add-task-modal/
+composable.test.ts` has its own `describe('save() persisting to the task store', ...)` block that
+imports both `useAddTaskModal` and `useTasks` in the same test, so even that cross-composable check
+wasn't BDD-exclusive.
+
+**Best for:** stakeholder-readable acceptance criteria for a narrative sequence of actions and
+outcomes that unit tests can't express at the same grain — not a place to restate a single
+composable rule that a `composable.test.ts` case already covers just as well.
 
 ### E2e (`tests/e2e/`, Playwright)
 
@@ -110,10 +127,11 @@ existing suites are actually organized:
    logic that produced that state? → a `components.test.ts` case with the composable mocked, the
    way `tests/unit/energy-level/components.test.ts` mocks `useEnergyLevel` to assert
    `EnergySelector.vue`'s `aria-pressed` wiring without exercising the real selection logic.
-3. **Is this a user-facing scenario best expressed as acceptance criteria in plain language** — a
-   narrative sequence of user actions and expected outcomes, the kind a non-engineer stakeholder
-   could read and agree "yes, that's the behavior we want"? → a `.feature` scenario, following
-   `features/now-next-later-sections.feature`'s Given/When/Then and `Scenario Outline` shape.
+3. **Is this a user-facing scenario best expressed as acceptance criteria in plain language, with
+   no equivalent shape at the unit layer** — a narrative sequence of user actions and expected
+   outcomes (not a restatement of a single composable rule a `composable.test.ts` case already
+   covers)? → a `.feature` scenario, following `features/add-task-modal.feature`'s
+   open/mutate/request-close/confirm-or-cancel Given/When/Then shape.
 4. **Does it only manifest with real browser rendering** — a responsive breakpoint, color
    contrast, cross-component integration in the live DOM, `localStorage` persistence across an
    actual reload, or a multi-step flow through real page state? → a Playwright spec in
