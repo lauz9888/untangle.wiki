@@ -1,14 +1,14 @@
 # Test strategy
 
-Untangle's test suite has three layers — unit, BDD, and e2e — each covering behavior at a
-different grain. They're combined into a single statement-coverage number
+Untangle's test suite has four layers — unit, BDD, e2e, and Storybook — each covering behavior at
+a different grain. They're combined into a single statement-coverage number
 (`npm run test:coverage:merge`, via `scripts/merge-coverage.mjs`) that gates both CI's
 `coverage-merge` job and the pipeline's QA review step; the threshold currently lives in the app
 repo's `.claude/STANDARDS.md` (90% at the time of writing). See
 [CLAUDE.md](https://github.com/lauz9888/untangle/blob/main/CLAUDE.md)'s "Test organisation"
 section for the terse mechanical reference this page expands on narratively.
 
-## The three layers
+## The four layers
 
 ### Unit (`tests/unit/<feature>/`, Vitest)
 
@@ -41,7 +41,8 @@ component, and a `components.test.ts` never imports the real composable module.
 state of any new/changed component inside `components.test.ts` — e.g. a toast shown vs. hidden, a
 level selected vs. not — scoped to `wcag2a`/`wcag2aa`/`wcag21a`/`wcag21aa` per
 `.claude/STANDARDS.md`, with the `color-contrast` rule disabled (jsdom has no real rendering
-engine to evaluate contrast against; that check moves to the e2e layer instead).
+engine to evaluate contrast against; that check moves to the Storybook and e2e layers instead,
+both of which run in a real browser).
 
 **Best for:** fine-grained logic correctness, edge cases, isolated component rendering, fast
 feedback loops.
@@ -114,6 +115,69 @@ Two specs illustrate what only belongs here:
 project's `@media (max-width: 640px)` breakpoint, color-contrast accessibility, `localStorage`
 persistence across a reload, and anything else that only manifests with real browser rendering.
 
+### Storybook (`src/components/*.stories.ts`, `@storybook/addon-vitest`)
+
+Added 2026-09 (`docs/adr/0004-storybook-addon-vitest-as-fourth-test-layer.md` in the app repo) to
+give each component an isolated, documented, visually-inspectable view of its states, independent
+of both a jsdom mount and a full browser app run. Story files are **co-located** next to the
+component they document (`src/components/EnergySelector.stories.ts` sits beside
+`EnergySelector.vue`), not under a separate `tests/` tree — unlike `composable.test.ts`/
+`components.test.ts`, a story has no composable counterpart to pair with, so co-location matches
+Storybook's own convention instead of manufacturing a hollow parallel directory structure.
+
+Nine components have stories today: `EnergySelector`, `EncourageButton`, `ToughLoveButton`,
+`ToastNotification`, `CollapsibleSection`, `AddTaskButton`, `NowNextLaterBoard`, `AddTaskModal`,
+and `CloseConfirmDialog`. Each file:
+
+- `vi.mock`s its owning composable(s) with the exact same shape the sibling `components.test.ts`
+  already uses, so the two stay in lockstep if that shape ever changes.
+- Covers every "meaningfully distinct state" already enumerated for that component in its
+  `components.test.ts` (e.g. `EnergySelector`: unselected plus each of Low/Medium/High selected),
+  seeded per-story via a CSF3 `beforeEach` hook rather than a module-level one, since different
+  stories need different values from the same shared mock state.
+- Adds a `play`-function interaction test reproducing every single-action/single-assertion
+  interaction case from `components.test.ts` (e.g. "clicking the Low button calls `selectLevel`
+  with `'low'`") — not just the resulting visual state, the actual click-and-assert sequence.
+
+`@storybook/addon-a11y` scans every exported story automatically — same WCAG tag scope as the
+other three layers (`wcag2a`/`wcag2aa`/`wcag21a`/`wcag21aa`) — with `color-contrast` left
+**enabled**, since `@storybook/addon-vitest` runs each story in real headless Chromium (Vitest
+browser mode, Playwright provider), not jsdom. That's a genuinely different check from the e2e
+layer's `a11y.spec.ts`, not a duplicate of it: e2e scans the full composited page (header + board +
+whatever's open) in specific live-app states, while a story scans exactly one component mounted in
+isolation with no surrounding app chrome — a contrast regression caused by, say, `App.vue`'s
+background interacting with a component's text color would only be caught by e2e; a component-CSS-
+only regression is caught faster by Storybook without needing a full build+preview.
+
+`npm run test:storybook` (`vitest run --config vitest.storybook.config.ts`) runs the whole suite
+headlessly and deterministically, producing `@vitest/coverage-v8` output — the same
+provider/mechanism the unit layer already uses — folded into the combined coverage percentage as a
+fourth source. `npm run storybook` (port 6006) is the separate interactive dev server for browsing
+stories locally; it renders the same `.stories.ts` files but through Storybook's own Vite pipeline
+rather than Vitest's, so `vi.mock` never actually takes hold there (a Vite alias gated on
+`process.env.VITEST` swaps in a stub instead of erroring outright) — a story's mocked-composable
+assertions only genuinely apply under `npm run test:storybook`, not while click-testing a story by
+eye in the dev server. This is a documented, accepted limitation of Storybook's interactive-preview
+vs. Vitest-test-runner execution modes, not a regression to chase down.
+
+Introducing this layer prompted a review of the other three for duplication, following the same
+standard as the earlier BDD trim (see below): 14 `components.test.ts` cases across
+`tests/unit/energy-level/`, `tests/unit/now-next-later/`, and `tests/unit/add-task-modal/` were
+removed as exact duplicates of a new `play`-function assertion at identical grain. Every case that
+mixed a static-rendering assertion with an interaction assertion in the same `it` was kept as-is
+(the interaction portion is additionally reproduced in Storybook, but the static portion has no
+Storybook equivalent, so removing the unit case would have dropped coverage). No `jest-axe` case
+was removed — Storybook's a11y scan is additive, not a replacement. No BDD scenario or e2e spec was
+removed either: both were reviewed in full and found to have zero duplication with the new layer,
+since every one of them is either a multi-step journey or a real-browser-only concern (viewport
+breakpoints, `localStorage`, real Tab order, toast timers, full-page color contrast) that an
+isolated component story cannot reproduce.
+
+**Best for:** documenting/verifying a component's distinct visual states and its
+single-action/single-assertion interactions in isolation from the rest of the app, plus a fast,
+real-browser accessibility scan of that one component — not a place to restate a multi-step journey
+or a real-browser-only concern that already belongs at the BDD or e2e layer.
+
 ## Deciding where new coverage belongs
 
 A practical checklist to run through when writing tests for a change, grounded in how the
@@ -137,11 +201,18 @@ existing suites are actually organized:
    actual reload, or a multi-step flow through real page state? → a Playwright spec in
    `tests/e2e/`, following `mobile-responsive.spec.ts` or `a11y.spec.ts`'s pattern of a real
    viewport/browser and the shared `helpers.ts` locators.
+5. **Is this a new or changed component whose distinct visual states or single-action interactions
+   are worth documenting/verifying in isolation**, independent of the rest of the app? → a
+   `.stories.ts` file co-located next to the component, following `EnergySelector.stories.ts`'s
+   pattern of mocking the owning composable(s) the same way the sibling `components.test.ts` does,
+   one story per meaningfully distinct state plus a `play` function for each single-action
+   interaction case.
 
 The layers are complementary, not redundant. A typical feature gets a unit test for its logic, a
-BDD scenario for its user-facing behavior description, and e2e coverage only where real-browser
-conditions specifically matter — not every change needs all three, and re-asserting the same fact
-at multiple layers just to pad the coverage number isn't the goal. The 90% combined coverage
+BDD scenario for its user-facing behavior description, a Storybook story for its isolated visual
+states/interactions, and e2e coverage only where real-browser conditions specifically matter — not
+every change needs all four, and re-asserting the same fact at multiple layers just to pad the
+coverage number isn't the goal. The 90% combined coverage
 threshold (`.claude/STANDARDS.md`) is a floor, not a substitute for this judgment call — a
 statement-coverage percentage can be satisfied by a test that executes a line without meaningfully
 asserting on it, and `qa-reviewer`'s "review testability" step is where that manual judgment
