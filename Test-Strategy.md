@@ -54,7 +54,7 @@ feedback loops.
 Gherkin scenarios describe user-observable behavior at a coarser grain than unit tests — typically
 driving a composable or a mounted component through a scenario, without a full browser. Step
 definitions live in `features/step_definitions/` (`energy.steps.ts`, `add-task-modal.steps.ts`,
-`task-store.steps.ts`), with shared world/setup in `features/support/world.ts`.
+`task-store.steps.ts`, `task-completion.steps.ts`), with shared world/setup in `features/support/world.ts`.
 
 As of a 2026-09 trim (`.workflow/trim-bdd-duplication/` in the app repo; see the matching
 `reports/` entry), this layer is deliberately **not** a 1:1 restatement of unit coverage per
@@ -83,6 +83,11 @@ What's left is scoped to genuinely multi-step journeys with no unit-level equiva
   board; a discard-then-reopen round trip shows the task's original, unedited values; and
   toggling the `done`/sub-task-`done` checkboxes survives a later discard of an unrelated edit —
   each one a multi-step, cross-the-full-slice flow no single `composable.test.ts` case spans.
+
+- `features/task-completion.feature` (3 scenarios) — added with the task-completion-celebration
+  feature: completing a task from the board celebrates and removes it, and the Completed panel can
+  restore it; completing from the Task Detail view discards unsaved edits and celebrates; and
+  un-ticking then re-ticking a task opened from the Completed panel.
 
 Everything else that used to live in these two files — plain CRUD (add/reject-empty-name/
 toggle-done/remove/update, etc.) and a cross-composable "Save persists to the store" scenario —
@@ -114,8 +119,9 @@ Two specs illustrate what only belongs here:
 - `tests/e2e/a11y.spec.ts` runs `@axe-core/playwright` (same WCAG tag scope as the unit layer:
   `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`) against several real DOM states — the home page, a
   toast showing, the Add Task modal open, a Now/Next/Later section collapsed at mobile viewport, an
-  incomplete task rendered, and a completed (`done: true`) task rendered — and is where
+  incomplete task rendered, the Completed panel (populated and empty), the celebration with confetti in flight, and Task Detail stacked over the Completed panel — and is where
   `color-contrast` actually gets checked, since jsdom can't evaluate it.
+- `tests/e2e/task-completion.spec.ts` drives the celebration end to end in a real browser: completing from the board and from Task Detail, confetti self-removal and reduced-motion handling, the notification never overlapping header controls at several widths, and the Completed button/panel.
 - `tests/e2e/task-persistence.spec.ts` seeds/reads real `localStorage` and reloads the page to
   verify a task (and its `done` state) survives a reload, and that corrupted stored JSON falls back
   to an empty board rather than crashing — the real-browser counterpart to `useTasks.ts`'s
@@ -135,10 +141,12 @@ component they document (`src/components/EnergySelector.stories.ts` sits beside
 `components.test.ts`, a story has no composable counterpart to pair with, so co-location matches
 Storybook's own convention instead of manufacturing a hollow parallel directory structure.
 
-Twelve components have stories today: `EnergySelector`, `EncourageButton`, `ToughLoveButton`,
+Sixteen components have stories today: `EnergySelector`, `EncourageButton`, `ToughLoveButton`,
 `ToastNotification`, `CollapsibleSection`, `AddTaskButton`, `NowNextLaterBoard`, `AddTaskModal`,
-`CloseConfirmDialog`, `TaskDetailModal`, `TaskDetailDiscardDialog`, and `TaskDetailDeleteDialog`
-(the latter three added with the task-detail-view/edit/delete feature). Each file:
+`CloseConfirmDialog`, `TaskDetailModal`, `TaskDetailDiscardDialog`, `TaskDetailDeleteDialog`
+(the latter three added with the task-detail-view/edit/delete feature), `CelebrationNotification`,
+`ConfettiLayer`, `CompletedButton`, and `CompletedTasksPanel` (the latter four added with the
+task-completion-celebration feature). Each file:
 
 - `vi.mock`s its owning composable(s) with the exact same shape the sibling `components.test.ts`
   already uses, so the two stay in lockstep if that shape ever changes.
