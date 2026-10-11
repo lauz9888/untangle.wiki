@@ -14,8 +14,10 @@ section for the terse mechanical reference this page expands on narratively.
 
 Unit tests always come in pairs per feature — e.g. `tests/unit/energy-level/` holds
 `composable.test.ts` and `components.test.ts` side by side, and the same split repeats for
-`tests/unit/now-next-later/`, `tests/unit/add-task-modal/`, `tests/unit/focus-trap/`, and
-`tests/unit/tasks/` (the task data model/store in `useTasks.ts`):
+`tests/unit/now-next-later/`, `tests/unit/add-task-modal/`, `tests/unit/focus-trap/`,
+`tests/unit/tasks/` (the task data model/store in `useTasks.ts`), and `tests/unit/task-detail/`
+(the Task Detail modal's own composable, `useTaskDetail.ts`, and its three components —
+`TaskDetailModal.vue`, `TaskDetailDiscardDialog.vue`, `TaskDetailDeleteDialog.vue`):
 
 - **`composable.test.ts`** exercises business logic and state transitions in isolation, with no
   component involved. It resets the module under test between cases (`vi.resetModules()`) so
@@ -73,6 +75,14 @@ What's left is scoped to genuinely multi-step journeys with no unit-level equiva
 - `features/task-management.feature` (1 scenario) — "Tasks added in sequence come back in that
   same order," asserting insertion order on the store's returned array, a property no unit test
   asserts directly (the closest unit case only checks id ordering, not array order).
+- `features/task-detail-edit-delete.feature` (5 scenarios) — the Task Detail modal's own
+  cross-component journeys, added alongside the task-detail-view/edit/delete feature: opening the
+  modal pre-fills every field end to end (one scenario covering the full field set, rather than
+  one unit case per field); editing and saving moves a task to a different section and is
+  reflected live on the board; deleting a task (through its confirmation) removes it from the
+  board; a discard-then-reopen round trip shows the task's original, unedited values; and
+  toggling the `done`/sub-task-`done` checkboxes survives a later discard of an unrelated edit —
+  each one a multi-step, cross-the-full-slice flow no single `composable.test.ts` case spans.
 
 Everything else that used to live in these two files — plain CRUD (add/reject-empty-name/
 toggle-done/remove/update, etc.) and a cross-composable "Save persists to the store" scenario —
@@ -125,9 +135,10 @@ component they document (`src/components/EnergySelector.stories.ts` sits beside
 `components.test.ts`, a story has no composable counterpart to pair with, so co-location matches
 Storybook's own convention instead of manufacturing a hollow parallel directory structure.
 
-Nine components have stories today: `EnergySelector`, `EncourageButton`, `ToughLoveButton`,
+Twelve components have stories today: `EnergySelector`, `EncourageButton`, `ToughLoveButton`,
 `ToastNotification`, `CollapsibleSection`, `AddTaskButton`, `NowNextLaterBoard`, `AddTaskModal`,
-and `CloseConfirmDialog`. Each file:
+`CloseConfirmDialog`, `TaskDetailModal`, `TaskDetailDiscardDialog`, and `TaskDetailDeleteDialog`
+(the latter three added with the task-detail-view/edit/delete feature). Each file:
 
 - `vi.mock`s its owning composable(s) with the exact same shape the sibling `components.test.ts`
   already uses, so the two stay in lockstep if that shape ever changes.
