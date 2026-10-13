@@ -116,6 +116,7 @@ Two specs illustrate what only belongs here:
   every interactive control has a 44px minimum tap target, and the toast stays within the
   viewport with `justify-content: space-between` on its close button. None of that — real layout,
   real CSS breakpoints, real pixel geometry — is observable in jsdom.
+- `tests/e2e/mobile-header-actions.spec.ts` and `tests/e2e/header-board-clearance.spec.ts` check, via real geometry, that the three header action buttons share one row at <=640px and that the board never overlaps the (possibly wrapped) header at ~641-910px.
 - `tests/e2e/a11y.spec.ts` runs `@axe-core/playwright` (same WCAG tag scope as the unit layer:
   `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`) against several real DOM states — the home page, a
   toast showing, the Add Task modal open, a Now/Next/Later section collapsed at mobile viewport, an
