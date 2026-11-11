@@ -125,7 +125,8 @@ Two specs illustrate what only belongs here:
 - `tests/e2e/task-completion.spec.ts` drives the celebration end to end in a real browser: completing from the board and from Task Detail, confetti self-removal and reduced-motion handling, the notification never overlapping header controls at several widths, and the Completed button/panel.
 - `tests/e2e/task-persistence.spec.ts` seeds/reads real `localStorage` and reloads the page to
   verify a task (and its `done` state) survives a reload, and that corrupted stored JSON falls back
-  to an empty board rather than crashing — the real-browser counterpart to `useTasks.ts`'s
+  to an empty board rather than crashing, and that individually invalid stored tasks are dropped or
+  repaired on load — the real-browser counterpart to `useTasks.ts`'s
   jsdom-level malformed-data unit test.
 
 **Best for:** full user journeys across the real DOM/CSS, responsive/mobile behavior at the
