@@ -173,12 +173,15 @@ only regression is caught faster by Storybook without needing a full build+previ
 headlessly and deterministically, producing `@vitest/coverage-v8` output — the same
 provider/mechanism the unit layer already uses — folded into the combined coverage percentage as a
 fourth source. `npm run storybook` (port 6006) is the separate interactive dev server for browsing
-stories locally; it renders the same `.stories.ts` files but through Storybook's own Vite pipeline
-rather than Vitest's, so `vi.mock` never actually takes hold there (a Vite alias gated on
-`process.env.VITEST` swaps in a stub instead of erroring outright) — a story's mocked-composable
-assertions only genuinely apply under `npm run test:storybook`, not while click-testing a story by
-eye in the dev server. This is a documented, accepted limitation of Storybook's interactive-preview
-vs. Vitest-test-runner execution modes, not a regression to chase down.
+stories locally. Stories mock composables with Storybook 9's `sb.mock` (registered in
+`.storybook/preview.ts`, redirecting to test-only manual mocks in `src/composables/__mocks__/`;
+see `docs/adr/0008-storybook-sb-mock-module-mocking.md`), so the same mocks and `play` assertions
+apply in the interactive view as under `npm run test:storybook` -- the earlier "accepted
+limitation" (a Vite alias stubbing `vitest` for the dev server) is gone. A root `vitest.config.ts`
+also lets Storybook's sidebar "Run tests" work. `npm run test:storybook:interactive` (Playwright,
+`playwright.storybook.config.ts`, static build served on port 6017 by `scripts/serve-static.mjs`)
+checks that every story renders and plays cleanly in the interactive view; it runs as a step in CI's
+`storybook-tests` job after the Vitest run.
 
 Introducing this layer prompted a review of the other three for duplication, following the same
 standard as the earlier BDD trim (see below): 14 `components.test.ts` cases across
