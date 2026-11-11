@@ -1,8 +1,8 @@
 # Test strategy
 
 Untangle's test suite has four layers — unit, BDD, e2e, and Storybook — each covering behavior at
-a different grain. They're combined into a single statement-coverage number
-(`npm run test:coverage:merge`, via `scripts/merge-coverage.mjs`) that gates both CI's
+a different grain. They're combined into a pair of statement and branch coverage numbers
+(`npm run test:coverage:merge`, via `scripts/merge-coverage.mjs`) that (each gated at the threshold) that gate both CI's
 `coverage-merge` job and the pipeline's QA review step; the threshold currently lives in the app
 repo's `.claude/STANDARDS.md` (90% at the time of writing). See
 [CLAUDE.md](https://github.com/lauz9888/untangle/blob/main/CLAUDE.md)'s "Test organisation"
@@ -232,9 +232,9 @@ The layers are complementary, not redundant. A typical feature gets a unit test 
 BDD scenario for its user-facing behavior description, a Storybook story for its isolated visual
 states/interactions, and e2e coverage only where real-browser conditions specifically matter — not
 every change needs all four, and re-asserting the same fact at multiple layers just to pad the
-coverage number isn't the goal. The 90% combined coverage
+coverage number isn't the goal. The 90% combined statement and branch coverage
 threshold (`.claude/STANDARDS.md`) is a floor, not a substitute for this judgment call — a
-statement-coverage percentage can be satisfied by a test that executes a line without meaningfully
+coverage percentage can be satisfied by a test that executes a line without meaningfully
 asserting on it, and `qa-reviewer`'s "review testability" step is where that manual judgment
 actually gets applied.
 
