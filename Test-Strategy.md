@@ -8,6 +8,15 @@ repo's `.claude/STANDARDS.md` (90% at the time of writing). See
 [CLAUDE.md](https://github.com/lauz9888/untangle/blob/main/CLAUDE.md)'s "Test organisation"
 section for the terse mechanical reference this page expands on narratively.
 
+The merge is more than an average: the script builds one statement/branch inventory from the unit and
+Storybook layers (adding a zero-hit entry for any in-scope source file no layer reports), credits BDD
+and e2e hits onto it, and accounts for every item a secondary layer reports that has no inventory slot
+under a small set of declared artefact classes. It then runs eight validity checks (`Coverage check N:`
+lines) plus advisory `Coverage signal:` lines; a failed check, or an unclassified discrepancy, exits
+non-zero with no `Combined` line, so CI fails rather than quoting a number it can't trust. A
+never-called calibration statement must read 0 hits in every layer. `--analyze-only` re-analyses an
+existing `coverage/` directory without re-running the layers. See ADRs 0007 and 0009 in the app repo.
+
 ## The four layers
 
 ### Unit (`tests/unit/<feature>/`, Vitest)
