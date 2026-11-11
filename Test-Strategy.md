@@ -2,7 +2,7 @@
 
 Untangle's test suite has four layers — unit, BDD, e2e, and Storybook — each covering behavior at
 a different grain. They're combined into a pair of statement and branch coverage numbers
-(`npm run test:coverage:merge`, via `scripts/merge-coverage.mjs`) that (each gated at the threshold) that gate both CI's
+(`npm run test:coverage:merge`, via `scripts/merge-coverage.mjs`) (each gated at the threshold), which gate both CI's
 `coverage-merge` job and the pipeline's QA review step; the threshold currently lives in the app
 repo's `.claude/STANDARDS.md` (90% at the time of writing). See
 [CLAUDE.md](https://github.com/lauz9888/untangle/blob/main/CLAUDE.md)'s "Test organisation"
