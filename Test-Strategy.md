@@ -257,3 +257,12 @@ actually gets applied.
 walkthrough, and the app repo's
 [CLAUDE.md](https://github.com/lauz9888/untangle/blob/main/CLAUDE.md) for the mechanical
 reference this page narrates.*
+
+## Supporting checks
+
+- **Smoke (`npm run test:smoke`)**: the `@smoke` e2e specs (chromium, one retry); `BASE_URL` points them at the deployed site, which CD's post-deploy `smoke` job does.
+- **Performance (`npm run test:perf`)**: `scripts/perf.mjs` measures gzipped bundle size and a Lighthouse score against the budgets in `.waypoint/config.json`; it is the CI `Performance` job (11th CI job).
+- **Mutation (`npm run test:mutation`)**: StrykerJS over the unit suite; informational, not a CI gate.
+- **Tooling guards**: `tests/unit/tooling/` and `tests/unit/perf/` check the repo's own workflows, scripts and config; `*.integration.test.ts` files read real files on disk. `fast-check` property tests cover task id/hydration invariants.
+
+See ADR 0010 in the app repo.
