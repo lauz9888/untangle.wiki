@@ -193,6 +193,16 @@ also lets Storybook's sidebar "Run tests" work. `npm run test:storybook:interact
 checks that every story renders and plays cleanly in the interactive view; it runs as a step in CI's
 `storybook-tests` job after the Vitest run.
 
+**Visual regression** (`docs/adr/0011-ci-only-visual-baselines-and-env-gated-comparison.md`): after
+each story's `play`, a shared `afterEach` captures the body and compares it with 94 committed
+baselines (desktop 1280x800 and mobile 375x812; pixelmatch, up to 50 differing pixels) in
+`src/components/__screenshots__/`. Comparison runs only in CI's `storybook-visual` job (pinned
+Playwright container, `UNTANGLE_VISUAL=compare`), which is a required merge gate; locally it is
+skipped with one notice. Baselines are generated only in CI: push a commit on a non-main branch with
+`[update-baselines]` in the message, download the `storybook-visual-baselines` artifact, commit the
+PNGs, and review every new or changed image at the manual-test gate. Failures upload a
+`storybook-visual-diffs` artifact.
+
 Introducing this layer prompted a review of the other three for duplication, following the same
 standard as the earlier BDD trim (see below): 14 `components.test.ts` cases across
 `tests/unit/energy-level/`, `tests/unit/now-next-later/`, and `tests/unit/add-task-modal/` were
